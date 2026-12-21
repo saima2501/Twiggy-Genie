@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
 import {
   Bot,
   Loader2,
@@ -210,9 +211,38 @@ export function ChatPanel({
                       >
                         {msg.error ? (
                           <span>{msg.error}</span>
+                        ) : isUser ? (
+                          <div className="whitespace-pre-wrap">{msg.content}</div>
                         ) : (
-                          <div className="whitespace-pre-wrap">
-                            {msg.content}
+                          <div className="space-y-1.5">
+                            {msg.content && (
+                              <ReactMarkdown
+                                components={{
+                                  p: ({ children }) => (
+                                    <p className="leading-relaxed last:mb-0">{children}</p>
+                                  ),
+                                  strong: ({ children }) => (
+                                    <strong className="font-semibold text-zinc-900">
+                                      {children}
+                                    </strong>
+                                  ),
+                                  ul: ({ children }) => (
+                                    <ul className="list-disc space-y-1 pl-4">{children}</ul>
+                                  ),
+                                  ol: ({ children }) => (
+                                    <ol className="list-decimal space-y-1 pl-4">{children}</ol>
+                                  ),
+                                  li: ({ children }) => <li className="leading-snug">{children}</li>,
+                                  code: ({ children }) => (
+                                    <code className="rounded bg-[#f3efe9] px-1.5 py-0.5 font-mono text-[12px] text-[#e04324]">
+                                      {children}
+                                    </code>
+                                  ),
+                                }}
+                              >
+                                {msg.content}
+                              </ReactMarkdown>
+                            )}
                             {msg.isStreaming && !msg.content && (
                               <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
                                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#f95738]" />

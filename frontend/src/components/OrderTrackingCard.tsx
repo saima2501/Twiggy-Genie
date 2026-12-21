@@ -14,12 +14,17 @@ import {
 import type { OrderRecord, OrderStatus } from "@/lib/types";
 import { formatINR, getOrderStatusMeta } from "@/lib/utils";
 
-const STEPS: { status: OrderStatus; label: string; icon: typeof ReceiptText }[] = [
-  { status: "PLACED", label: "Placed", icon: ReceiptText },
-  { status: "ACCEPTED", label: "Accepted", icon: Check },
-  { status: "PREPARING", label: "Preparing", icon: ChefHat },
-  { status: "OUT_FOR_DELIVERY", label: "On the way", icon: Bike },
-  { status: "DELIVERED", label: "Delivered", icon: PackageCheck },
+const STEPS: {
+  status: OrderStatus;
+  label: string;
+  compactLabel: string;
+  icon: typeof ReceiptText;
+}[] = [
+  { status: "PLACED", label: "Placed", compactLabel: "Placed", icon: ReceiptText },
+  { status: "ACCEPTED", label: "Accepted", compactLabel: "Accepted", icon: Check },
+  { status: "PREPARING", label: "Preparing", compactLabel: "Prep", icon: ChefHat },
+  { status: "OUT_FOR_DELIVERY", label: "On the way", compactLabel: "En route", icon: Bike },
+  { status: "DELIVERED", label: "Delivered", compactLabel: "Delivered", icon: PackageCheck },
 ];
 
 interface OrderTrackingCardProps {
@@ -128,7 +133,7 @@ export function OrderTrackingCard({
                     <Icon className="h-3.5 w-3.5" />
                   </div>
                   <span
-                    className={`text-[10px] font-medium ${
+                    className={`text-center text-[10px] font-medium leading-tight ${
                       active
                         ? "text-[#e04324]"
                         : done
@@ -136,7 +141,7 @@ export function OrderTrackingCard({
                         : "text-zinc-400"
                     }`}
                   >
-                    {compact ? step.label.split(" ")[0] : step.label}
+                    {compact ? step.compactLabel : step.label}
                   </span>
                 </div>
               );

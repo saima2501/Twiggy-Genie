@@ -23,7 +23,7 @@ from app.config import settings
 from app.models import Order, Restaurant, User
 from app.services import commerce
 
-MAX_TOOL_ITERATIONS = 10
+MAX_TOOL_STEPS = 6
 
 _NEGATION_WORDS = frozenset(
     {"no", "nope", "nah", "nahi", "not", "dont", "don't", "never", "cancel", "stop", "wait", "mat", "but"}
@@ -192,7 +192,10 @@ def _build_system_prompt(user: User, past_orders_line: str) -> str:
         "so the GRAND TOTAL stays within the user's cap. After preview_order, if total_amount still exceeds the stated budget, "
         "do NOT stop with an over-budget cart — swap (replace_cart=True) for a cheaper safe dish that keeps total_amount <= budget, "
         "or inform the user clearly if no safe dish fits.\n"
-        "7. HINGLISH: Understand and reply naturally if the user writes in Hinglish."
+        "7. AVOID SEARCH LOOPS: If you have already checked 2–3 matching restaurants and no dish fits the user's budget or constraints, "
+        "STOP calling tools immediately. Politely explain why (e.g., cheapest dessert is ₹100 + ₹30 delivery fee = ₹130) "
+        "and offer the closest safe option.\n"
+        "8. HINGLISH: Understand and reply naturally if the user writes in Hinglish."
     )
 
 
@@ -458,7 +461,8 @@ class GenieAgent:
                     tools_resp = await mcp_session.list_tools()
                     openai_tools = [_mcp_tool_to_openai(t) for t in tools_resp.tools]
 
-                    for _step in range(MAX_TOOL_ITERATIONS):
+                    completed_with_reply = False
+                    for _step in range(MAX_TOOL_STEPS):
                         assistant_content = ""
                         assistant_tool_calls: list[dict[str, Any]] = []
                         buffered_tokens: list[str] = []
@@ -486,6 +490,7 @@ class GenieAgent:
                         if not assistant_tool_calls:
                             final_reply = assistant_content
                             state.messages.append({"role": "assistant", "content": final_reply})
+                            completed_with_reply = True
                             break
 
                         state.messages.append(
@@ -595,6 +600,47 @@ class GenieAgent:
                                     "content": json.dumps(parsed_result),
                                 }
                             )
+
+                    if not completed_with_reply:
+                        # Guarantee a non-empty final reply when MAX_TOOL_STEPS is exhausted.
+                        nudge_messages = state.messages + [
+                            {
+                                "role": "system",
+                                "content": (
+                                    "You have reached the tool limit. Give a concise, helpful reply "
+                                    "to the user based on what you already found, and suggest the "
+                                    "closest safe alternative if nothing matched."
+                                ),
+                            }
+                        ]
+                        if stream_tokens:
+                            async for llm_ev in self._call_llm_streaming(nudge_messages, []):
+                                if llm_ev["kind"] == "token":
+                                    yield {"event": "token", "data": {"content": llm_ev["content"]}}
+                                else:
+                                    final_reply = llm_ev["content"]
+                                    total_prompt_tokens += llm_ev["prompt_tokens"]
+                                    total_completion_tokens += llm_ev["completion_tokens"]
+                        else:
+                            (
+                                final_reply,
+                                _unused_tcs,
+                                p_tok,
+                                c_tok,
+                            ) = await self._call_llm(nudge_messages, [])
+                            total_prompt_tokens += p_tok
+                            total_completion_tokens += c_tok
+
+                        if not final_reply.strip():
+                            final_reply = (
+                                "I checked several options nearby but couldn't find an exact match "
+                                "within those constraints (remember sub-₹500 orders include a ₹30 delivery fee). "
+                                "Try raising your budget slightly or tell me another dish you'd like!"
+                            )
+                            if stream_tokens:
+                                yield {"event": "token", "data": {"content": final_reply}}
+
+                        state.messages.append({"role": "assistant", "content": final_reply})
 
         async with db_module.AsyncSessionLocal() as cart_db:
             fresh_user = await cart_db.get(User, user.id)
