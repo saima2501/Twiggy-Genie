@@ -1,5 +1,22 @@
 export type DietType = "veg" | "jain" | "eggetarian" | "nonveg";
 
+export type NavTab = "chat" | "explore" | "orders" | "guardrails";
+
+export interface RestaurantSummary {
+  id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  rating: number;
+  price_band: number;
+  open_hours: string;
+  is_open: boolean;
+  eta_range_minutes?: {
+    min: number;
+    max: number;
+  };
+}
+
 export type OrderStatus =
   | "PLACED"
   | "ACCEPTED"

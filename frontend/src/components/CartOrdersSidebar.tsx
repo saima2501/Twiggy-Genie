@@ -3,34 +3,48 @@
 import { useState } from "react";
 import {
   AlertTriangle,
+  Check,
+  CheckCircle2,
   Clock,
   ReceiptText,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Trash2,
 } from "lucide-react";
-import type { Cart, OrderRecord } from "@/lib/types";
-import { formatINR, getOrderStatusMeta } from "@/lib/utils";
+import type { Cart, OrderRecord, UserProfile } from "@/lib/types";
+import {
+  formatAllergenLabel,
+  formatINR,
+  getDietBadgeMeta,
+  getOrderStatusMeta,
+} from "@/lib/utils";
 import { OrderTrackingCard } from "./OrderTrackingCard";
 
 interface CartOrdersSidebarProps {
+  profile: UserProfile | null;
   cart: Cart | null;
   orders: OrderRecord[];
   activeOrderId: string | null;
+  isStreaming: boolean;
   onSelectOrder: (orderId: string) => void;
   onRemoveItem: (dishId: string) => Promise<void>;
   onClearCart: () => Promise<void>;
   onCancelOrder: (orderId: string) => Promise<void>;
+  onConfirmOrder: () => void;
 }
 
 export function CartOrdersSidebar({
+  profile,
   cart,
   orders,
   activeOrderId,
+  isStreaming,
   onSelectOrder,
   onRemoveItem,
   onClearCart,
   onCancelOrder,
+  onConfirmOrder,
 }: CartOrdersSidebarProps) {
   const [tab, setTab] = useState<"cart" | "orders">("cart");
   const [busyDishId, setBusyDishId] = useState<string | null>(null);
@@ -40,6 +54,7 @@ export function CartOrdersSidebar({
   const activeOrdersCount = orders.filter(
     (o) => o.status !== "DELIVERED" && o.status !== "CANCELLED"
   ).length;
+  const dietMeta = profile ? getDietBadgeMeta(profile.diet) : null;
 
   const handleRemove = async (dishId: string) => {
     setBusyDishId(dishId);
@@ -59,8 +74,43 @@ export function CartOrdersSidebar({
     }
   };
 
+  const GuardrailsActiveCard = () => (
+    <div className="rounded-2xl border border-[#e7e0d7] bg-[#faf8f5] p-3.5 shadow-sm">
+      <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-800">
+        <ShieldCheck className="h-4 w-4 text-[#f95738]" />
+        Guardrails Active
+      </div>
+      {profile && dietMeta ? (
+        <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] font-medium text-zinc-700">
+          <span className="inline-flex items-center gap-1">
+            <Check className="h-3.5 w-3.5 text-emerald-600" />
+            {profile.city}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Check className="h-3.5 w-3.5 text-emerald-600" />
+            {dietMeta.label}
+          </span>
+          {profile.allergens.length > 0 && (
+            <span className="inline-flex items-center gap-1">
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+              No {profile.allergens.map(formatAllergenLabel).join(", ")}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1">
+            <Check className="h-3.5 w-3.5 text-emerald-600" />
+            Max {formatINR(profile.budget)}
+          </span>
+        </div>
+      ) : (
+        <p className="mt-1.5 text-[11px] text-zinc-500">
+          Sign in or launch a demo profile to activate diet, allergen, and budget shields.
+        </p>
+      )}
+    </div>
+  );
+
   return (
-    <aside className="flex w-full shrink-0 flex-col border-t border-[#e7e0d7] bg-white lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[390px]">
+    <aside className="flex w-full shrink-0 flex-col border-t border-[#e7e0d7] bg-white lg:w-[340px] lg:border-l lg:border-t-0 xl:w-[370px]">
       {/* Tab switcher */}
       <div className="grid grid-cols-2 border-b border-[#e7e0d7] bg-[#faf8f5] p-2 text-xs font-semibold">
         <button
@@ -101,17 +151,20 @@ export function CartOrdersSidebar({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-4 pb-24 lg:pb-4">
         {tab === "cart" ? (
           !cart || cart.items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#faf8f5] text-zinc-400">
-                <ShoppingBag className="h-6 w-6" />
+            <div className="space-y-6 py-8">
+              <div className="flex flex-col items-center justify-center text-center">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#faf8f5] text-zinc-400">
+                  <ShoppingBag className="h-6 w-6" />
+                </div>
+                <p className="text-sm font-bold text-zinc-800">Your cart is empty</p>
+                <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-zinc-400">
+                  Tell Genie what you&apos;re craving and it will build a safe cart for you here.
+                </p>
               </div>
-              <p className="text-sm font-semibold text-zinc-700">Your cart is empty</p>
-              <p className="mt-1 max-w-[220px] text-xs text-zinc-400">
-                Tell Genie what you&apos;re craving and it will build a safe cart for you here.
-              </p>
+              <GuardrailsActiveCard />
             </div>
           ) : (
             <div className="space-y-4">
@@ -235,9 +288,18 @@ export function CartOrdersSidebar({
                 </div>
               </div>
 
-              <p className="text-center text-[11px] text-zinc-400">
-                To place this order safely, ask Genie to preview &amp; reply &ldquo;yes&rdquo; in chat.
-              </p>
+              {/* 1-Click Confirm & Place Order (routed through Genie's backend confirmation gate) */}
+              <button
+                type="button"
+                disabled={isStreaming}
+                onClick={onConfirmOrder}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Confirm &amp; Place Order
+              </button>
+
+              <GuardrailsActiveCard />
             </div>
           )
         ) : orders.length === 0 ? (

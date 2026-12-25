@@ -4,6 +4,7 @@ import type {
   ChatUsage,
   DietType,
   OrderRecord,
+  RestaurantSummary,
   UserProfile,
 } from "./types";
 
@@ -153,6 +154,29 @@ export async function fetchOrders(
 ): Promise<{ orders: OrderRecord[]; count: number }> {
   return apiRequest<{ orders: OrderRecord[]; count: number }>(
     "/api/orders",
+    { method: "GET" },
+    token
+  );
+}
+
+export async function fetchRestaurants(
+  token: string,
+  params: {
+    city?: string;
+    cuisine?: string;
+    query?: string;
+    only_open?: boolean;
+    limit?: number;
+  } = {}
+): Promise<{ restaurants: RestaurantSummary[]; count: number; city: string | null }> {
+  const qs = new URLSearchParams();
+  if (params.city) qs.set("city", params.city);
+  if (params.cuisine) qs.set("cuisine", params.cuisine);
+  if (params.query) qs.set("query", params.query);
+  if (params.only_open !== undefined) qs.set("only_open", String(params.only_open));
+  qs.set("limit", String(params.limit ?? 50));
+  return apiRequest<{ restaurants: RestaurantSummary[]; count: number; city: string | null }>(
+    `/api/restaurants?${qs.toString()}`,
     { method: "GET" },
     token
   );

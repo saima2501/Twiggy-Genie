@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthProfileModal } from "@/components/AuthProfileModal";
 import { CartOrdersSidebar } from "@/components/CartOrdersSidebar";
 import { ChatPanel } from "@/components/ChatPanel";
+import { ExploreRestaurantsView } from "@/components/ExploreRestaurantsView";
+import { GuardrailsView } from "@/components/GuardrailsView";
+import { LeftNavRail } from "@/components/LeftNavRail";
+import { OrderHistoryView } from "@/components/OrderHistoryView";
 import { TopBar } from "@/components/TopBar";
 import {
   cancelOrder,
@@ -18,6 +22,7 @@ import {
 import type {
   Cart,
   ChatMessage,
+  NavTab,
   OrderRecord,
   ToolCallTrace,
   UserProfile,
@@ -43,6 +48,7 @@ export default function HomePage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [activeTab, setActiveTab] = useState<NavTab>("chat");
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<"auth" | "demo" | "edit">("demo");
 
@@ -53,6 +59,10 @@ export default function HomePage() {
     acc[o.order_id] = o;
     return acc;
   }, {});
+
+  const activeOrderCount = orders.filter(
+    (o) => o.status !== "DELIVERED" && o.status !== "CANCELLED"
+  ).length;
 
   const stopAllOrderStreams = useCallback(() => {
     Object.values(orderStreamsRef.current).forEach((ctrl) => ctrl.abort());
@@ -152,6 +162,7 @@ export default function HomePage() {
         setMessages([]);
         setSessionId(null);
         setActiveOrderId(null);
+        setActiveTab("chat");
       }
 
       setToken(newToken);
@@ -193,6 +204,7 @@ export default function HomePage() {
     setActiveOrderId(null);
     setMessages([]);
     setSessionId(null);
+    setActiveTab("chat");
   }, [stopAllOrderStreams]);
 
   const handleSendMessage = useCallback(
@@ -327,6 +339,24 @@ export default function HomePage() {
     [token, isStreaming, sessionId, ttsEnabled, upsertOrder, startOrderStream]
   );
 
+  const openModal = useCallback(() => {
+    setAuthModalTab(profile ? "edit" : "demo");
+    setAuthModalOpen(true);
+  }, [profile]);
+
+  /** Switch to Genie Chat and fire a prompt (or open auth modal if signed out). */
+  const sendPromptInChat = useCallback(
+    (prompt: string) => {
+      if (!profile || !token) {
+        openModal();
+        return;
+      }
+      setActiveTab("chat");
+      void handleSendMessage(prompt);
+    },
+    [profile, token, openModal, handleSendMessage]
+  );
+
   const handleRemoveCartItem = useCallback(
     async (dishId: string) => {
       if (!token) return;
@@ -375,11 +405,6 @@ export default function HomePage() {
     });
   }, []);
 
-  const openModal = useCallback(() => {
-    setAuthModalTab(profile ? "edit" : "demo");
-    setAuthModalOpen(true);
-  }, [profile]);
-
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#faf8f5]">
       <TopBar
@@ -390,24 +415,66 @@ export default function HomePage() {
       />
 
       <main className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col lg:flex-row">
-        <ChatPanel
+        <LeftNavRail
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
           profile={profile}
-          messages={messages}
-          ordersById={ordersById}
-          isStreaming={isStreaming}
-          onSendMessage={(msg) => void handleSendMessage(msg)}
-          onCancelOrder={handleCancelOrder}
           onOpenAuthModal={openModal}
+          activeOrderCount={activeOrderCount}
         />
 
+        {activeTab === "chat" && (
+          <ChatPanel
+            profile={profile}
+            messages={messages}
+            orders={orders}
+            ordersById={ordersById}
+            isStreaming={isStreaming}
+            onSendMessage={(msg) => void handleSendMessage(msg)}
+            onCancelOrder={handleCancelOrder}
+            onOpenAuthModal={openModal}
+          />
+        )}
+
+        {activeTab === "explore" && (
+          <ExploreRestaurantsView
+            token={token}
+            profile={profile}
+            onOrderWithGenie={sendPromptInChat}
+            onOpenAuthModal={openModal}
+          />
+        )}
+
+        {activeTab === "orders" && (
+          <OrderHistoryView
+            profile={profile}
+            orders={orders}
+            onCancelOrder={handleCancelOrder}
+            onReorder={sendPromptInChat}
+            onStartChat={() => setActiveTab("chat")}
+            onOpenAuthModal={openModal}
+          />
+        )}
+
+        {activeTab === "guardrails" && (
+          <GuardrailsView
+            profile={profile}
+            onRunTestPrompt={sendPromptInChat}
+            onOpenAuthModal={openModal}
+          />
+        )}
+
         <CartOrdersSidebar
+          profile={profile}
           cart={cart}
           orders={orders}
           activeOrderId={activeOrderId}
+          isStreaming={isStreaming}
           onSelectOrder={handleSelectOrder}
           onRemoveItem={handleRemoveCartItem}
           onClearCart={handleClearCart}
           onCancelOrder={handleCancelOrder}
+          onConfirmOrder={() => sendPromptInChat("confirm order")}
         />
       </main>
 
