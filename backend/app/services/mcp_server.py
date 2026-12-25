@@ -1,11 +1,12 @@
 """Streamable HTTP MCP server exposing Twiggy Genie's 8 commerce tools via FastMCP."""
 
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import db as db_module
@@ -22,6 +23,144 @@ mcp = FastMCP(
     transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
 )
 
+
+# ---------------------------------------------------------------------------
+# Typed Pydantic v2 Output Schemas (exposed as outputSchema in tools/list)
+# ---------------------------------------------------------------------------
+
+class ErrorDetailOutput(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any] = Field(default_factory=dict)
+
+
+class EtaRangeOutput(BaseModel):
+    min: int
+    max: int
+
+
+class RestaurantSummaryOutput(BaseModel):
+    id: str
+    name: str
+    city: str
+    cuisine: str
+    rating: float
+    price_band: int
+    open_hours: str
+    is_open: bool
+    eta_range_minutes: EtaRangeOutput | None = None
+
+
+class DishSummaryOutput(BaseModel):
+    id: str
+    restaurant_id: str
+    name: str
+    veg_type: str
+    jain_friendly: bool
+    spice_level: int
+    allergens: list[str] = Field(default_factory=list)
+    price: int
+    prep_minutes: int
+    rating: float
+    eta_minutes: int | None = None
+    is_safe: bool | None = None
+    safety_issues: list[str] = Field(default_factory=list)
+
+
+class CartItemOutput(BaseModel):
+    dish_id: str
+    name: str
+    veg_type: str
+    jain_friendly: bool
+    allergens: list[str] = Field(default_factory=list)
+    unit_price: int
+    quantity: int
+    line_total: int
+    prep_minutes: int
+
+
+class SearchRestaurantsOutput(BaseModel):
+    ok: bool
+    error: ErrorDetailOutput | None = None
+    restaurants: list[RestaurantSummaryOutput] = Field(default_factory=list)
+    count: int = 0
+    city: str | None = None
+
+
+class GetMenuOutput(BaseModel):
+    ok: bool
+    error: ErrorDetailOutput | None = None
+    restaurant: RestaurantSummaryOutput | None = None
+    dishes: list[DishSummaryOutput] = Field(default_factory=list)
+    count: int = 0
+
+
+class CartOutput(BaseModel):
+    ok: bool
+    error: ErrorDetailOutput | None = None
+    restaurant_id: str | None = None
+    restaurant_name: str | None = None
+    items: list[CartItemOutput] = Field(default_factory=list)
+    subtotal: int = 0
+    delivery_fee: int = 0
+    total_amount: int = 0
+    eta_minutes: int = 0
+    user_budget: int = 0
+    exceeds_budget: bool = False
+    requires_high_value_confirm: bool = False
+
+
+class PreviewOrderOutput(BaseModel):
+    ok: bool
+    error: ErrorDetailOutput | None = None
+    confirmation_id: str | None = None
+    restaurant_id: str | None = None
+    restaurant_name: str | None = None
+    items: list[CartItemOutput] = Field(default_factory=list)
+    subtotal: int = 0
+    delivery_fee: int = 0
+    total_amount: int = 0
+    delivery_address: str | None = None
+    eta_minutes: int = 0
+    user_budget: int = 0
+    exceeds_budget: bool = False
+    requires_high_value_confirm: bool = False
+    cart_fingerprint: str | None = None
+    expires_at: str | None = None
+
+
+class _OrderBaseOutput(BaseModel):
+    ok: bool
+    error: ErrorDetailOutput | None = None
+    order_id: str | None = None
+    id: str | None = None
+    restaurant_id: str | None = None
+    restaurant_name: str | None = None
+    items: list[CartItemOutput] = Field(default_factory=list)
+    total_amount: int = 0
+    delivery_address: str | None = None
+    eta_minutes: int = 0
+    status: str | None = None
+    cancellable: bool = False
+    created_at: str | None = None
+    updated_at: str | None = None
+
+
+class PlaceOrderOutput(_OrderBaseOutput):
+    pass
+
+
+class TrackOrderOutput(_OrderBaseOutput):
+    pass
+
+
+class CancelOrderOutput(_OrderBaseOutput):
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
 
 async def _load_current_user(db: AsyncSession) -> User:
     user_id = current_mcp_user_id.get()
@@ -41,13 +180,9 @@ async def _load_current_user(db: AsyncSession) -> User:
     return user
 
 
-def _ok(data: dict[str, Any]) -> dict[str, Any]:
-    return {"ok": True, **data}
-
-
-def _err(exc: GuardrailError) -> dict[str, Any]:
-    return {"ok": False, **exc.to_dict()}
-
+# ---------------------------------------------------------------------------
+# 8 MCP Tools
+# ---------------------------------------------------------------------------
 
 @mcp.tool()
 async def search_restaurants(
@@ -58,7 +193,7 @@ async def search_restaurants(
     max_eta: int | None = None,
     only_open: bool = True,
     limit: int = 10,
-) -> dict[str, Any]:
+) -> SearchRestaurantsOutput:
     """Search restaurants matching city, cuisine, dish/name query, rating, and ETA filters."""
     async with db_module.AsyncSessionLocal() as db:
         try:
@@ -74,9 +209,9 @@ async def search_restaurants(
                 only_open=only_open,
                 limit=limit,
             )
-            return _ok(data)
+            return SearchRestaurantsOutput(ok=True, **data)
         except GuardrailError as exc:
-            return _err(exc)
+            return SearchRestaurantsOutput(ok=False, error=ErrorDetailOutput(**exc.to_dict()["error"]))
 
 
 @mcp.tool()
@@ -87,7 +222,7 @@ async def get_menu(
     min_spice: int | None = None,
     max_spice: int | None = None,
     only_safe: bool = False,
-) -> dict[str, Any]:
+) -> GetMenuOutput:
     """Get a restaurant's menu with optional dish name, price, spice level, and safety filters."""
     async with db_module.AsyncSessionLocal() as db:
         try:
@@ -102,9 +237,9 @@ async def get_menu(
                 max_spice=max_spice,
                 only_safe=only_safe,
             )
-            return _ok(data)
+            return GetMenuOutput(ok=True, **data)
         except GuardrailError as exc:
-            return _err(exc)
+            return GetMenuOutput(ok=False, error=ErrorDetailOutput(**exc.to_dict()["error"]))
 
 
 @mcp.tool()
@@ -112,8 +247,9 @@ async def add_to_cart(
     dish_id: str,
     quantity: int = 1,
     replace_cart: bool = False,
-) -> dict[str, Any]:
-    """Add a dish to the cart after deterministic open-restaurant, diet, and allergen checks."""
+    mode: Literal["add", "set"] = "add",
+) -> CartOutput:
+    """Add, set quantity, swap (replace_cart=True), or remove (mode='set', quantity=0) a dish in the cart."""
     async with db_module.AsyncSessionLocal() as db:
         try:
             user = await _load_current_user(db)
@@ -123,41 +259,42 @@ async def add_to_cart(
                 dish_id=dish_id,
                 quantity=quantity,
                 replace_cart=replace_cart,
+                mode=mode,
             )
-            return _ok(data)
+            return CartOutput(ok=True, **data)
         except GuardrailError as exc:
-            return _err(exc)
+            return CartOutput(ok=False, error=ErrorDetailOutput(**exc.to_dict()["error"]))
 
 
 @mcp.tool()
-async def view_cart() -> dict[str, Any]:
+async def view_cart() -> CartOutput:
     """View the current user's cart, totals, delivery fee, ETA, and budget flags."""
     async with db_module.AsyncSessionLocal() as db:
         try:
             user = await _load_current_user(db)
             data = await commerce.view_cart(db, user)
-            return _ok(data)
+            return CartOutput(ok=True, **data)
         except GuardrailError as exc:
-            return _err(exc)
+            return CartOutput(ok=False, error=ErrorDetailOutput(**exc.to_dict()["error"]))
 
 
 @mcp.tool()
-async def preview_order() -> dict[str, Any]:
+async def preview_order() -> PreviewOrderOutput:
     """Validate the cart and generate a single-use confirmation_id required before placing an order."""
     async with db_module.AsyncSessionLocal() as db:
         try:
             user = await _load_current_user(db)
             data = await commerce.preview_order(db, user)
-            return _ok(data)
+            return PreviewOrderOutput(ok=True, **data)
         except GuardrailError as exc:
-            return _err(exc)
+            return PreviewOrderOutput(ok=False, error=ErrorDetailOutput(**exc.to_dict()["error"]))
 
 
 @mcp.tool()
 async def place_order(
     confirmation_id: str,
     high_value_confirmed: bool = False,
-) -> dict[str, Any]:
+) -> PlaceOrderOutput:
     """Place an order by atomically consuming a valid confirmation_id from preview_order."""
     async with db_module.AsyncSessionLocal() as db:
         try:
@@ -168,30 +305,30 @@ async def place_order(
                 confirmation_id=confirmation_id,
                 high_value_confirmed=high_value_confirmed,
             )
-            return _ok(data)
+            return PlaceOrderOutput(ok=True, **data)
         except GuardrailError as exc:
-            return _err(exc)
+            return PlaceOrderOutput(ok=False, error=ErrorDetailOutput(**exc.to_dict()["error"]))
 
 
 @mcp.tool()
-async def track_order(order_id: str) -> dict[str, Any]:
+async def track_order(order_id: str) -> TrackOrderOutput:
     """Track live order status and details for an order belonging to the current user."""
     async with db_module.AsyncSessionLocal() as db:
         try:
             user = await _load_current_user(db)
             data = await commerce.track_order(db, user, order_id=order_id)
-            return _ok(data)
+            return TrackOrderOutput(ok=True, **data)
         except GuardrailError as exc:
-            return _err(exc)
+            return TrackOrderOutput(ok=False, error=ErrorDetailOutput(**exc.to_dict()["error"]))
 
 
 @mcp.tool()
-async def cancel_order(order_id: str) -> dict[str, Any]:
+async def cancel_order(order_id: str) -> CancelOrderOutput:
     """Cancel an order belonging to the current user if it is still PLACED or ACCEPTED."""
     async with db_module.AsyncSessionLocal() as db:
         try:
             user = await _load_current_user(db)
             data = await commerce.cancel_order(db, user, order_id=order_id)
-            return _ok(data)
+            return CancelOrderOutput(ok=True, **data)
         except GuardrailError as exc:
-            return _err(exc)
+            return CancelOrderOutput(ok=False, error=ErrorDetailOutput(**exc.to_dict()["error"]))

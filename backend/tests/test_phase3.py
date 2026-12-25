@@ -351,7 +351,34 @@ async def test_chat_sse_stream_events(
 
 
 def test_explicit_confirmation_detector() -> None:
-    for msg in ["yes", "Yeah!", "confirm", "place it", "go ahead", "order it", "haan", "kar do", "yes, confirm"]:
+    for msg in [
+        "yes",
+        "Yeah!",
+        "yep.",
+        "confirm",
+        "confirm order",
+        "place order",
+        "place it",
+        "go ahead",
+        "order it",
+        "haan",
+        "ha",
+        "kar do",
+        "order kar do",
+        "yes, confirm",
+    ]:
         assert is_explicit_confirmation(msg) is True, f"Should confirm: {msg}"
-    for msg in ["no", "cancel", "wait", "not yet", "something nice", "make it two", "yes?"]:
+
+    for msg in [
+        "no",
+        "cancel",
+        "wait",
+        "not yet",
+        "something nice",
+        "make it two",
+        "yes?",
+        "yes, make it two",
+        "confirm the address first",
+        "haan ek aur add karo",
+    ]:
         assert is_explicit_confirmation(msg) is False, f"Should NOT confirm: {msg}"

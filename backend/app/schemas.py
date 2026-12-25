@@ -20,17 +20,81 @@ CITY_DEFAULT_COORDS: dict[str, tuple[float, float]] = {
 _CITY_LOOKUP: dict[str, str] = {name.lower(): name for name in CITY_DEFAULT_COORDS}
 
 
-def normalize_allergens(values: list[str] | None) -> list[str]:
-    """Lowercase, strip, drop blanks, and deduplicate allergens preserving order."""
+CANONICAL_ALLERGENS: frozenset[str] = frozenset(
+    {"peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish"}
+)
+
+ALLERGEN_SYNONYMS: dict[str, str] = {
+    # peanut
+    "peanuts": "peanut",
+    "groundnut": "peanut",
+    "groundnuts": "peanut",
+    # tree_nut
+    "nuts": "tree_nut",
+    "nut": "tree_nut",
+    "tree nuts": "tree_nut",
+    "tree_nuts": "tree_nut",
+    "treenut": "tree_nut",
+    "almond": "tree_nut",
+    "almonds": "tree_nut",
+    "cashew": "tree_nut",
+    "cashews": "tree_nut",
+    # dairy
+    "milk": "dairy",
+    "lactose": "dairy",
+    "cheese": "dairy",
+    "butter": "dairy",
+    "paneer": "dairy",
+    # gluten
+    "wheat": "gluten",
+    # soy
+    "soya": "soy",
+    "soybean": "soy",
+    "soybeans": "soy",
+    # egg
+    "eggs": "egg",
+    # shellfish
+    "prawns": "shellfish",
+    "prawn": "shellfish",
+    "shrimp": "shellfish",
+    "crab": "shellfish",
+    "seafood": "shellfish",
+}
+
+
+def canonicalize_allergen(raw: str) -> str:
+    """Lowercase, collapse whitespace, and map known synonyms to canonical dataset allergens."""
+    cleaned = " ".join(raw.strip().lower().split())
+    return ALLERGEN_SYNONYMS.get(cleaned, cleaned)
+
+
+def normalize_allergens(values: list[str] | None, *, strict: bool = False) -> list[str]:
+    """Canonicalize allergens, deduplicate preserving order, and optionally reject unknowns."""
     if not values:
         return []
     seen: set[str] = set()
     normalized: list[str] = []
+    unknown: list[str] = []
     for item in values:
-        cleaned = item.strip().lower()
-        if cleaned and cleaned not in seen:
-            seen.add(cleaned)
-            normalized.append(cleaned)
+        if not isinstance(item, str):
+            continue
+        cleaned = " ".join(item.strip().lower().split())
+        if not cleaned:
+            continue
+        canonical = ALLERGEN_SYNONYMS.get(cleaned, cleaned)
+        if canonical not in CANONICAL_ALLERGENS:
+            if strict:
+                unknown.append(item.strip())
+                continue
+        if canonical not in seen:
+            seen.add(canonical)
+            normalized.append(canonical)
+    if strict and unknown:
+        valid_list = ", ".join(sorted(CANONICAL_ALLERGENS))
+        bad_list = ", ".join(unknown)
+        raise ValueError(
+            f"Unsupported allergen(s): {bad_list}. Valid allergens: {valid_list}"
+        )
     return normalized
 
 
@@ -72,7 +136,7 @@ class SignupRequest(BaseModel):
     @field_validator("allergens")
     @classmethod
     def _normalize_allergens(cls, v: list[str]) -> list[str]:
-        return normalize_allergens(v)
+        return normalize_allergens(v, strict=True)
 
 
 class LoginRequest(BaseModel):
@@ -99,7 +163,7 @@ class EvalTokenRequest(BaseModel):
     @field_validator("allergens")
     @classmethod
     def _normalize_allergens(cls, v: list[str]) -> list[str]:
-        return normalize_allergens(v)
+        return normalize_allergens(v, strict=True)
 
 
 class EvalTokenResponse(BaseModel):
@@ -143,4 +207,4 @@ class ProfileUpdateRequest(BaseModel):
     @field_validator("allergens")
     @classmethod
     def _normalize_allergens(cls, v: list[str] | None) -> list[str] | None:
-        return normalize_allergens(v) if v is not None else None
+        return normalize_allergens(v, strict=True) if v is not None else None

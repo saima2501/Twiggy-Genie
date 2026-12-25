@@ -4,7 +4,26 @@ import hashlib
 import json
 from typing import Any
 
-from app.schemas import normalize_allergens
+from app.schemas import (
+    ALLERGEN_SYNONYMS,
+    CANONICAL_ALLERGENS,
+    canonicalize_allergen,
+    normalize_allergens,
+)
+
+__all__ = [
+    "ALLERGEN_SYNONYMS",
+    "CANONICAL_ALLERGENS",
+    "GuardrailError",
+    "canonicalize_allergen",
+    "check_allergens",
+    "check_diet",
+    "check_restaurant_open",
+    "compute_cart_fingerprint",
+    "evaluate_dish_safety",
+    "serialize_dish_safe",
+    "serialize_restaurant_safe",
+]
 
 
 class GuardrailError(Exception):

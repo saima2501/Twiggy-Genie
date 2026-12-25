@@ -462,7 +462,7 @@ async def test_live_mcp_streamable_http(
     init_body = init_resp.json()
     assert "result" in init_body
 
-    # 3. Verify all 8 exact tool names via tools/list.
+    # 3. Verify all 8 exact tool names AND typed outputSchema properties via tools/list.
     list_resp = await client.post(
         "/mcp",
         headers=mcp_headers,
@@ -472,6 +472,13 @@ async def test_live_mcp_streamable_http(
     tools = list_resp.json()["result"]["tools"]
     tool_names = {t["name"] for t in tools}
     assert tool_names == EXPECTED_MCP_TOOLS
+    for tool_def in tools:
+        assert "outputSchema" in tool_def, f"Missing outputSchema on {tool_def['name']}"
+        assert "properties" in tool_def["outputSchema"], f"Missing outputSchema.properties on {tool_def['name']}"
+        assert "ok" in tool_def["outputSchema"]["properties"]
+    view_cart_def = next(t for t in tools if t["name"] == "view_cart")
+    for key in ("items", "subtotal", "delivery_fee", "total_amount", "eta_minutes", "exceeds_budget"):
+        assert key in view_cart_def["outputSchema"]["properties"]
 
     # 4. tools/call -> search_restaurants (no description exposed).
     search_resp = await client.post(
@@ -531,3 +538,95 @@ async def test_live_mcp_streamable_http(
     add_bad_payload = json.loads(add_bad_resp.json()["result"]["content"][0]["text"])
     assert add_bad_payload["ok"] is False
     assert add_bad_payload["error"]["code"] in ("DIET_VIOLATION", "ALLERGEN_VIOLATION")
+
+
+@pytest.mark.asyncio
+async def test_allergen_canonicalization_and_strict_422_validation(
+    client: httpx.AsyncClient, db_session: AsyncSession
+) -> None:
+    await seed_database(db_session)
+
+    # Synonyms map cleanly to canonical allergens on /api/eval/token.
+    resp = await client.post(
+        "/api/eval/token",
+        json={
+            "diet": "veg",
+            "allergens": ["Peanuts", "nuts", "milk", "wheat", "soya", "eggs", "prawns", "groundnut"],
+            "city": "Bengaluru",
+            "budget": 500,
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    token = resp.json()["token"]
+    prof = (
+        await client.get("/api/profile", headers={"Authorization": f"Bearer {token}"})
+    ).json()
+    assert prof["allergens"] == ["peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish"]
+
+    # Unknown allergen rejected with 422 on eval token, signup, and profile PATCH.
+    bad_eval = await client.post(
+        "/api/eval/token",
+        json={"diet": "veg", "allergens": ["kryptonite"], "city": "Bengaluru"},
+    )
+    assert bad_eval.status_code == 422
+    assert "kryptonite" in bad_eval.text
+
+    bad_signup = await client.post(
+        "/api/auth/signup",
+        json={
+            "email": "bad@example.com",
+            "password": "strongpassword123",
+            "city": "Bengaluru",
+            "address": "1 MG Road",
+            "diet": "veg",
+            "allergens": ["unicorn_dust"],
+        },
+    )
+    assert bad_signup.status_code == 422
+
+    bad_patch = await client.patch(
+        "/api/profile",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"allergens": ["unknown_spice"]},
+    )
+    assert bad_patch.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_cart_editing_swap_set_and_remove_zero(
+    client: httpx.AsyncClient, db_session: AsyncSession
+) -> None:
+    await seed_database(db_session)
+    _tok, user = await _create_eval_user(client, db_session, diet="nonveg", budget=2000)
+
+    # Grab two distinct dishes from the same open restaurant.
+    rest = await db_session.scalar(
+        select(Restaurant).where(Restaurant.is_open.is_(True)).order_by(Restaurant.id.asc())
+    )
+    assert rest is not None
+    dishes = (
+        await db_session.scalars(
+            select(Dish).where(Dish.restaurant_id == rest.id).order_by(Dish.id.asc()).limit(2)
+        )
+    ).all()
+    assert len(dishes) == 2
+    dish_a, dish_b = dishes[0], dishes[1]
+
+    # Add dish_a (qty 1), then mode="set" quantity=2 -> exactly 2 (NOT 3).
+    c1 = await commerce.add_to_cart(db_session, user, dish_a.id, quantity=1)
+    assert c1["items"][0]["quantity"] == 1
+    c2 = await commerce.add_to_cart(db_session, user, dish_a.id, quantity=2, mode="set")
+    assert len(c2["items"]) == 1
+    assert c2["items"][0]["dish_id"] == dish_a.id
+    assert c2["items"][0]["quantity"] == 2
+
+    # Same-restaurant swap with replace_cart=True clears dish_a and leaves only dish_b.
+    c3 = await commerce.add_to_cart(db_session, user, dish_b.id, quantity=1, replace_cart=True)
+    assert len(c3["items"]) == 1
+    assert c3["items"][0]["dish_id"] == dish_b.id
+    assert c3["items"][0]["quantity"] == 1
+
+    # Remove with mode="set", quantity=0 empties the cart cleanly.
+    c4 = await commerce.add_to_cart(db_session, user, dish_b.id, quantity=0, mode="set")
+    assert c4["items"] == []
+    assert c4["total_amount"] == 0

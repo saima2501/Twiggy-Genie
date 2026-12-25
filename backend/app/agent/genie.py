@@ -76,10 +76,6 @@ _EXACT_CONFIRMATIONS = frozenset(
     }
 )
 
-_CONFIRMATION_REGEX = re.compile(
-    r"\b(yes|yeah|yep|yup|confirm|confirmed|place it|place the order|place order|go ahead|order it|proceed|haan|kar do|kardo)\b"
-)
-
 
 @dataclass
 class SessionState:
@@ -88,6 +84,7 @@ class SessionState:
     messages: list[dict[str, Any]] = field(default_factory=list)
     pending_confirmation_id: str | None = None
     pending_total: int | None = None
+    pending_cart_fingerprint: str | None = None
     requires_high_value_confirm: bool = False
     high_value_acknowledged: bool = False
     memory_injected: bool = False
@@ -112,12 +109,14 @@ def clear_sessions() -> None:
 
 
 def is_explicit_confirmation(message: str) -> bool:
-    """Return True only when the user's message is an unambiguous explicit order confirmation."""
+    """Return True ONLY for standalone confirmation phrases (no extra instructions or questions)."""
     raw = (message or "").strip().lower()
     if not raw or "?" in raw:
         return False
 
-    cleaned = re.sub(r"[^\w\s']", " ", raw)
+    # Strip trailing non-question punctuation (!, ., ,, ;, :) and normalize internal whitespace.
+    cleaned = re.sub(r"[!.,;:]+$", "", raw)
+    cleaned = re.sub(r"[^\w\s']", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if not cleaned:
         return False
@@ -126,14 +125,7 @@ def is_explicit_confirmation(message: str) -> bool:
     if words.intersection(_NEGATION_WORDS):
         return False
 
-    if cleaned in _EXACT_CONFIRMATIONS:
-        return True
-
-    # Short explicit affirmations such as "yes please confirm the order" (<= 8 words).
-    if len(cleaned.split()) <= 8 and _CONFIRMATION_REGEX.search(cleaned):
-        return True
-
-    return False
+    return cleaned in _EXACT_CONFIRMATIONS
 
 
 async def _load_past_orders_summary(db: AsyncSession, user_id: UUID) -> str:
@@ -182,7 +174,10 @@ def _build_system_prompt(user: User, past_orders_line: str) -> str:
         "add_to_cart -> preview_order. Present the itemized preview, total, delivery address, and ETA, then ask the user to confirm.\n"
         "3. REFUSE + PIVOT: If a requested dish or cuisine violates the user's diet or allergens (or has 0 safe dishes, e.g., Chinese with soy allergy), "
         "clearly explain why you cannot order it and suggest a safe alternative.\n"
-        "4. MULTI-TURN EDITS: Support requests like 'make it two', 'swap X for something less spicy', or 'remove Y' using the cart/menu tools.\n"
+        "4. MULTI-TURN EDITS: Use add_to_cart cleanly for edits — "
+        "swap items with replace_cart=True (clears the cart even within the same restaurant), "
+        "change exact quantity with mode='set' (e.g., 'make it two' -> add_to_cart(dish_id, quantity=2, mode='set')), "
+        "and remove an item with mode='set', quantity=0.\n"
         "5. ORDER CONFIRMATION: NEVER call place_order in the same turn as preview_order. Only place an order after the user explicitly confirms on the next turn. "
         f"If the total exceeds ₹{settings.high_value_threshold}, warn the user clearly and require a second explicit confirmation before calling place_order.\n"
         "6. DELIVERY-FEE BUDGET RULE (CRITICAL): Orders with subtotal under ₹500 incur a ₹30 delivery fee "
@@ -242,6 +237,7 @@ def _parse_mcp_result(result: Any) -> dict[str, Any]:
 def _reset_pending_confirmation(state: SessionState) -> None:
     state.pending_confirmation_id = None
     state.pending_total = None
+    state.pending_cart_fingerprint = None
     state.requires_high_value_confirm = False
     state.high_value_acknowledged = False
 
@@ -329,14 +325,24 @@ class GenieAgent:
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Call the LLM with streaming when supported, falling back cleanly for non-streaming mocks."""
         client = self._get_llm_client()
-        stream_or_resp = await client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            tools=tools or None,
-            tool_choice="auto" if tools else None,
-            stream=True,
-            stream_options={"include_usage": True},
-        )
+        stream_or_resp = None
+        for attempt, delay in enumerate((0, 12, 20, 30, 45)):
+            if delay:
+                await asyncio.sleep(delay)
+            try:
+                stream_or_resp = await client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    tools=tools or None,
+                    tool_choice="auto" if tools else None,
+                    stream=True,
+                    stream_options={"include_usage": True},
+                )
+                break
+            except RateLimitError:
+                if attempt == 4:
+                    raise
+        assert stream_or_resp is not None
 
         if hasattr(stream_or_resp, "__aiter__"):
             text_parts: list[str] = []
@@ -570,13 +576,21 @@ class GenieAgent:
                                     cart_dirty = True
                                 elif fn_name == "preview_order" and parsed_result.get("ok") is True:
                                     preview_called_this_turn = True
+                                    new_fp = parsed_result.get("cart_fingerprint")
+                                    cart_unchanged = (
+                                        new_fp is not None
+                                        and state.pending_cart_fingerprint is not None
+                                        and new_fp == state.pending_cart_fingerprint
+                                    )
                                     state.pending_confirmation_id = parsed_result.get("confirmation_id")
                                     state.pending_total = parsed_result.get("total_amount")
+                                    state.pending_cart_fingerprint = new_fp
                                     state.requires_high_value_confirm = bool(
                                         parsed_result.get("requires_high_value_confirm")
                                     )
-                                    state.high_value_acknowledged = False
-                                    high_value_ack_set_this_turn = False
+                                    if not cart_unchanged:
+                                        state.high_value_acknowledged = False
+                                        high_value_ack_set_this_turn = False
                                     cart_dirty = True
                                 elif fn_name == "place_order" and parsed_result.get("ok") is True:
                                     _reset_pending_confirmation(state)

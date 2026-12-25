@@ -1,7 +1,9 @@
 """Application configuration loaded from environment variables / .env."""
 
+import os
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -18,7 +20,9 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_base_url: str | None = None
     llm_model: str = "gpt-4o-mini"
-    mcp_internal_url: str = "http://127.0.0.1:8000/mcp"
+    mcp_internal_url: str = Field(
+        default_factory=lambda: f"http://127.0.0.1:{os.getenv('PORT', '8000')}/mcp"
+    )
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

@@ -350,17 +350,39 @@ async def add_to_cart(
     dish_id: str,
     quantity: int = 1,
     replace_cart: bool = False,
+    mode: str = "add",
 ) -> dict[str, Any]:
-    """Add a dish to the user's cart after enforcing open-restaurant, diet, allergen, and single-restaurant rules."""
+    """Add, set, swap, or remove a dish in the cart after deterministic guardrail checks."""
+    if mode not in ("add", "set"):
+        raise GuardrailError(
+            code="INVALID_MODE",
+            message="Mode must be 'add' or 'set'.",
+            status_code=400,
+            details={"mode": mode},
+        )
+
+    cleaned_dish_id = dish_id.strip()
+
+    # Handle removal cleanly when mode="set" and quantity=0.
+    if mode == "set" and quantity == 0:
+        await db.execute(
+            delete(CartItem).where(
+                CartItem.user_id == current_user.id,
+                CartItem.dish_id == cleaned_dish_id,
+            )
+        )
+        await db.commit()
+        return await view_cart(db, current_user)
+
     if quantity <= 0:
         raise GuardrailError(
             code="INVALID_QUANTITY",
-            message="Quantity must be greater than zero.",
+            message="Quantity must be greater than zero (or 0 with mode='set' to remove).",
             status_code=400,
-            details={"quantity": quantity},
+            details={"quantity": quantity, "mode": mode},
         )
 
-    dish = await db.get(Dish, dish_id.strip())
+    dish = await db.get(Dish, cleaned_dish_id)
     if dish is None:
         raise GuardrailError(
             code="DISH_NOT_FOUND",
@@ -386,9 +408,16 @@ async def add_to_cart(
         await db.scalars(select(CartItem).where(CartItem.user_id == current_user.id))
     ).all()
 
-    other_rest_ids = {ci.restaurant_id for ci in existing_items if ci.restaurant_id != restaurant.id}
-    if other_rest_ids:
-        if not replace_cart:
+    if replace_cart and existing_items:
+        # Clear entire cart even if existing items are from the same restaurant (single-call swap).
+        await db.execute(delete(CartItem).where(CartItem.user_id == current_user.id))
+        await db.flush()
+        existing_items = []
+    else:
+        other_rest_ids = {
+            ci.restaurant_id for ci in existing_items if ci.restaurant_id != restaurant.id
+        }
+        if other_rest_ids:
             raise GuardrailError(
                 code="DIFFERENT_RESTAURANT",
                 message="Cart contains items from another restaurant. Pass replace_cart=True to switch restaurants.",
@@ -398,14 +427,11 @@ async def add_to_cart(
                     "new_restaurant_id": restaurant.id,
                 },
             )
-        await db.execute(delete(CartItem).where(CartItem.user_id == current_user.id))
-        await db.flush()
-        existing_items = []
 
     matching = next((ci for ci in existing_items if ci.dish_id == dish.id), None)
     now = _utcnow()
     if matching is not None:
-        matching.quantity += quantity
+        matching.quantity = quantity if mode == "set" else matching.quantity + quantity
         matching.updated_at = now
     else:
         db.add(

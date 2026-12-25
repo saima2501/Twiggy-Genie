@@ -3,7 +3,7 @@
 import asyncio
 import json
 from collections.abc import AsyncGenerator
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
@@ -21,8 +21,9 @@ commerce_router = APIRouter(prefix="/api", tags=["commerce"])
 
 class AddCartItemRequest(BaseModel):
     dish_id: str = Field(min_length=1)
-    quantity: int = Field(default=1, gt=0)
+    quantity: int = Field(default=1, ge=0)
     replace_cart: bool = False
+    mode: Literal["add", "set"] = "add"
 
 
 class PlaceOrderRequest(BaseModel):
@@ -98,6 +99,7 @@ async def add_cart_item(
         dish_id=payload.dish_id,
         quantity=payload.quantity,
         replace_cart=payload.replace_cart,
+        mode=payload.mode,
     )
 
 
