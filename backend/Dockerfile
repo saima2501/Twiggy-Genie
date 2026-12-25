@@ -17,4 +17,4 @@ WORKDIR /app/backend
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "if [ -n \"$DATABASE_URL\" ]; then export DATABASE_URL=$(echo \"$DATABASE_URL\" | sed -e 's|^postgres://|postgresql+asyncpg://|' -e 's|^postgresql://|postgresql+asyncpg://|'); fi && python -m scripts.seed && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
