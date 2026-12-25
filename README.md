@@ -10,9 +10,9 @@ Built with hard deterministic Python + SQL safety guardrails: diet compatibility
 
 | Service | URL |
 | --- | --- |
-| **Frontend (Vercel)** | `https://your-twiggy-genie-frontend.vercel.app` *(replace after deploy)* |
-| **Backend API** | `https://your-twiggy-genie-backend.onrender.com` *(replace after deploy)* |
-| **MCP Endpoint (Streamable HTTP)** | `https://your-twiggy-genie-backend.onrender.com/mcp` *(replace after deploy)* |
+| **Frontend (Vercel)** | https://twiggy-genie-eta-three.vercel.app |
+| **Backend API (Render)** | https://twiggy-genie-backend-kypr.onrender.com |
+| **MCP Endpoint (Streamable HTTP)** | https://twiggy-genie-backend-kypr.onrender.com/mcp |
 
 ---
 
@@ -21,7 +21,7 @@ Built with hard deterministic Python + SQL safety guardrails: diet compatibility
 Create a fresh, isolated user profile and receive a Bearer token in one request:
 
 ```bash
-curl -X POST https://your-twiggy-genie-backend.onrender.com/api/eval/token \
+curl -X POST https://twiggy-genie-backend-kypr.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{
     "diet": "veg",
@@ -52,7 +52,7 @@ The backend stores only `sha256(raw_token)` in `users.token_hash`.
    npx @modelcontextprotocol/inspector
    ```
 2. Select **Transport Type:** `Streamable HTTP`.
-3. Set **URL:** `https://your-twiggy-genie-backend.onrender.com/mcp` (or `http://127.0.0.1:8000/mcp` locally).
+3. Set **URL:** `https://twiggy-genie-backend-kypr.onrender.com/mcp` (or `http://127.0.0.1:8000/mcp` locally).
 4. Add header **Authorization:** `Bearer <raw-bearer-token>`.
 5. Click **Connect** → **List Tools** to inspect and invoke all 8 tools.
 
@@ -68,7 +68,7 @@ Add the following entry to your MCP config (`claude_desktop_config.json` or `.cu
       "args": [
         "-y",
         "mcp-remote",
-        "https://your-twiggy-genie-backend.onrender.com/mcp",
+        "https://twiggy-genie-backend-kypr.onrender.com/mcp",
         "--header",
         "Authorization: Bearer <raw-bearer-token>"
       ]
