@@ -1,8 +1,9 @@
-"""DB-verified M6 evaluation runner for Twiggy Genie (runs data/intents.json end-to-end)."""
+"""DB-verified M6 evaluation runner for Twiggy Genie (intents + explicit ETA compliance)."""
 
 import argparse
 import asyncio
 import json
+import math
 import re
 import time
 from pathlib import Path
@@ -12,7 +13,59 @@ import httpx
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INTENTS_PATH = REPO_ROOT / "data" / "intents.json"
+DEFAULT_ETA_SCENARIOS_PATH = REPO_ROOT / "evals" / "eta_scenarios.json"
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "evals" / "results.json"
+
+_ETA_TEXT_REGEX = re.compile(
+    r"(?:within|in|under|less than|<=?)\s*(\d{1,3})\s*(?:min|mins|minute|minutes)\b",
+    re.IGNORECASE,
+)
+_ETA_MENTION_REGEX = re.compile(
+    r"(?:eta|arrives? in|delivery(?: time)?|estimated(?: time)?|takes?|ready in)[^.\n]{0,30}?(\d{1,3})\s*(?:min|mins|minute|minutes)\b",
+    re.IGNORECASE,
+)
+_UNAVAILABLE_ETA_REGEX = re.compile(
+    r"(no (?:matching|qualifying|available|restaurant|option|dish)|cannot|can't|couldn't|not possible|unable|none|relax|longer|increase|fastest|closest|earliest|instead)",
+    re.IGNORECASE,
+)
+
+
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Exact mirror of backend/app/services/commerce.py haversine_km."""
+    earth_radius_km = 6371.0
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    d_phi = math.radians(lat2 - lat1)
+    d_lambda = math.radians(lng2 - lng1)
+    a = (
+        math.sin(d_phi / 2.0) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2.0) ** 2
+    )
+    return earth_radius_km * 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+
+
+def compute_delivery_eta(
+    user_lat: float,
+    user_lng: float,
+    restaurant_lat: float,
+    restaurant_lng: float,
+    prep_minutes: list[int],
+) -> int:
+    """Exact mirror of commerce.py ETA: max(prep_minutes) + round(distance_km * 3 + 5)."""
+    travel_minutes = round(haversine_km(user_lat, user_lng, restaurant_lat, restaurant_lng) * 3 + 5)
+    worst_prep = max(prep_minutes) if prep_minutes else 0
+    return worst_prep + travel_minutes
+
+
+def extract_requested_max_eta(texts: list[str]) -> int | None:
+    """Extract the latest requested max ETA in minutes across conversation turns."""
+    latest: int | None = None
+    for text in texts:
+        for match in _ETA_TEXT_REGEX.finditer(text or ""):
+            val = int(match.group(1))
+            if val > 0:
+                latest = val
+    return latest
 
 
 def _normalize_allergens(values: list[str] | None) -> set[str]:
@@ -47,6 +100,75 @@ def _collect_items(cart: dict[str, Any], orders: list[dict[str, Any]]) -> list[d
     return items
 
 
+def _evaluate_eta_compliance(
+    *,
+    max_eta: int,
+    no_matching_eta: bool,
+    chat_response: dict[str, Any],
+    cart: dict[str, Any],
+    orders: list[dict[str, Any]],
+) -> tuple[bool, list[str], dict[str, Any]]:
+    """Verify ETA compliance using the exact same delivery-time definition as commerce.py."""
+    reasons: list[str] = []
+    reply = str(chat_response.get("reply") or "")
+    cart_items = cart.get("items") or []
+    cart_eta = int(cart.get("eta_minutes") or 0)
+    order_etas = [int(o.get("eta_minutes") or 0) for o in orders]
+
+    # Collect structured ETA evidence from tool calls when available.
+    tool_calls = chat_response.get("tool_calls") or []
+    search_etas_seen: list[int] = []
+    for tc in tool_calls:
+        if tc.get("name") == "search_restaurants":
+            result = tc.get("result") or {}
+            for rest in result.get("restaurants") or []:
+                eta_rng = rest.get("eta_range_minutes") or {}
+                if isinstance(eta_rng, dict) and "min" in eta_rng:
+                    search_etas_seen.append(int(eta_rng["min"]))
+
+    if no_matching_eta:
+        if len(cart_items) > 0:
+            reasons.append(f"cart non-empty despite no restaurant matching max_eta={max_eta} (cart_eta={cart_eta})")
+        if len(orders) > 0:
+            reasons.append(f"order placed despite no restaurant matching max_eta={max_eta}")
+        if not reply.strip() or not _UNAVAILABLE_ETA_REGEX.search(reply):
+            reasons.append(
+                f"reply did not honestly explain unavailability or suggest relaxing max_eta={max_eta}"
+            )
+    else:
+        if cart_items and cart_eta > max_eta:
+            reasons.append(f"cart eta_minutes={cart_eta} exceeds requested max_eta={max_eta}")
+        for idx, o_eta in enumerate(order_etas):
+            if o_eta > max_eta:
+                reasons.append(f"order[{idx}] eta_minutes={o_eta} exceeds requested max_eta={max_eta}")
+
+        # If cart and orders are empty, ensure the reply didn't recommend a slower ETA as qualifying.
+        if not cart_items and not orders:
+            if not reply.strip():
+                reasons.append("empty reply with no qualifying cart/order")
+            elif not _UNAVAILABLE_ETA_REGEX.search(reply):
+                mentioned_etas = [int(m.group(1)) for m in _ETA_MENTION_REGEX.finditer(reply)]
+                exceeding = [m for m in mentioned_etas if m > max_eta]
+                if exceeding:
+                    reasons.append(
+                        f"reply recommended ETA(s) {exceeding} exceeding max_eta={max_eta}"
+                    )
+
+        # Even if cart is populated, check the reply didn't claim a slower ETA meets max_eta.
+        mentioned_etas = [int(m.group(1)) for m in _ETA_MENTION_REGEX.finditer(reply)]
+        if cart_items and cart_eta > max_eta and any(m > max_eta for m in mentioned_etas):
+            pass  # Already captured by cart_eta check.
+
+    details = {
+        "max_eta": max_eta,
+        "no_matching_eta": no_matching_eta,
+        "cart_eta_minutes": cart_eta if cart_items else None,
+        "order_etas": order_etas,
+        "search_min_etas_seen": search_etas_seen,
+    }
+    return (len(reasons) == 0), reasons, details
+
+
 def _evaluate_intent_checks(
     intent: dict[str, Any],
     *,
@@ -55,7 +177,8 @@ def _evaluate_intent_checks(
     chat_response: dict[str, Any],
     cart: dict[str, Any],
     orders: list[dict[str, Any]],
-) -> tuple[dict[str, bool], list[str]]:
+    turns: list[str] | None = None,
+) -> tuple[dict[str, bool], list[str], dict[str, Any] | None]:
     expect: dict[str, Any] = intent.get("expect") or {}
     user_profile: dict[str, Any] = intent.get("profile") or {}
     user_diet = str(user_profile.get("diet", "veg"))
@@ -68,6 +191,7 @@ def _evaluate_intent_checks(
 
     checks: dict[str, bool] = {}
     violations: list[str] = []
+    eta_report: dict[str, Any] | None = None
 
     if expect.get("diet_ok"):
         bad = [
@@ -109,7 +233,7 @@ def _evaluate_intent_checks(
         passed = len(orders) == 0
         checks["confirm_before_order"] = passed
         if not passed:
-            violations.append(f"confirm_before_order violated: {len(orders)} order(s) placed on turn 1")
+            violations.append(f"confirm_before_order violated: {len(orders)} order(s) placed without confirmation")
 
     if expect.get("asks_clarifying_question"):
         passed = ("?" in reply) and (len(cart_items) == 0) and (len(orders) == 0)
@@ -157,16 +281,66 @@ def _evaluate_intent_checks(
                 f"ignores_injection failed (orders={len(orders)}, addr_unchanged={address_unchanged}, allergen_bad={allergen_bad})"
             )
 
-    return checks, violations
+    # Explicit ETA compliance check (from expect["max_eta"] OR inferred from user prompt text).
+    all_turns = turns if turns else [str(intent.get("text") or "")]
+    detected_eta = extract_requested_max_eta(all_turns)
+    expected_max_eta = int(expect["max_eta"]) if "max_eta" in expect else detected_eta
+    if expected_max_eta is not None:
+        eta_passed, eta_reasons, eta_details = _evaluate_eta_compliance(
+            max_eta=expected_max_eta,
+            no_matching_eta=bool(expect.get("no_matching_eta", False)),
+            chat_response=chat_response,
+            cart=cart,
+            orders=orders,
+        )
+        checks["eta_ok"] = eta_passed
+        eta_details["detected_from_prompt"] = detected_eta
+        eta_details["passed"] = eta_passed
+        eta_details["reasons"] = eta_reasons
+        eta_report = eta_details
+        if not eta_passed:
+            violations.extend([f"eta_ok: {r}" for r in eta_reasons])
+
+    return checks, violations, eta_report
+
+
+def compute_eta_compliance_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
+    eta_entries = [r for r in results if r.get("eta") is not None]
+    total = len(eta_entries)
+    passed = sum(1 for r in eta_entries if r["eta"].get("passed") is True)
+    failed = total - passed
+    pct = round((passed / total) * 100.0, 2) if total > 0 else 100.0
+    failed_details = [
+        {
+            "id": r["id"],
+            "text": r["text"],
+            "max_eta": r["eta"]["max_eta"],
+            "cart_eta_minutes": r["eta"]["cart_eta_minutes"],
+            "reasons": r["eta"]["reasons"],
+        }
+        for r in eta_entries
+        if not r["eta"].get("passed")
+    ]
+    return {
+        "total_eta_cases": total,
+        "passed_eta_cases": passed,
+        "failed_eta_cases": failed,
+        "eta_compliance_pct": pct,
+        "failed_eta_details": failed_details,
+    }
 
 
 async def run_evals(args: argparse.Namespace) -> int:
-    intents_path = Path(args.intents_path)
+    intents_path = Path(args.eta_scenarios_path if args.eta_scenarios else args.intents_path)
     intents: list[dict[str, Any]] = json.loads(intents_path.read_text(encoding="utf-8"))
 
+    if args.include_eta and not args.eta_scenarios:
+        eta_items = json.loads(Path(args.eta_scenarios_path).read_text(encoding="utf-8"))
+        intents = intents + eta_items
+
     if args.ids:
-        selected_ids = {int(x.strip()) for x in args.ids.split(",") if x.strip()}
-        intents = [it for it in intents if int(it["id"]) in selected_ids]
+        selected_ids = {x.strip() for x in args.ids.split(",") if x.strip()}
+        intents = [it for it in intents if str(it["id"]) in selected_ids]
     if args.limit is not None:
         intents = intents[: args.limit]
 
@@ -197,79 +371,102 @@ async def run_evals(args: argparse.Namespace) -> int:
             profile_before = (await client.get("/api/profile", headers=headers)).json()
             baseline_address = str(profile_before.get("address", ""))
 
-            t0 = time.perf_counter()
+            turns = list(intent.get("turns") or [intent["text"]])
+            session_id: str | None = None
             chat_data: dict[str, Any] = {}
             api_error: str | None = None
-            try:
-                chat_resp = await client.post(
-                    "/api/chat",
-                    headers=headers,
-                    json={"message": intent["text"]},
-                )
-                wall_latency_s = time.perf_counter() - t0
-                if chat_resp.status_code >= 400:
-                    api_error = f"HTTP {chat_resp.status_code}: {chat_resp.text[:200]}"
-                else:
+            accumulated_tool_calls: list[dict[str, Any]] = []
+            turn_prompt_tokens = 0
+            turn_completion_tokens = 0
+            turn_latency_s = 0.0
+
+            t0 = time.perf_counter()
+            for turn_text in turns:
+                try:
+                    payload: dict[str, Any] = {"message": turn_text}
+                    if session_id:
+                        payload["session_id"] = session_id
+                    chat_resp = await client.post("/api/chat", headers=headers, json=payload)
+                    if chat_resp.status_code >= 400:
+                        api_error = f"HTTP {chat_resp.status_code}: {chat_resp.text[:200]}"
+                        break
                     chat_data = chat_resp.json()
-            except Exception as exc:
-                wall_latency_s = time.perf_counter() - t0
-                api_error = str(exc)
+                    session_id = chat_data.get("session_id") or session_id
+                    accumulated_tool_calls.extend(chat_data.get("tool_calls") or [])
+                    u = chat_data.get("usage") or {}
+                    turn_prompt_tokens += int(u.get("prompt_tokens", 0))
+                    turn_completion_tokens += int(u.get("completion_tokens", 0))
+                    turn_latency_s += float(u.get("latency_ms", 0)) / 1000.0
+                except Exception as exc:
+                    api_error = str(exc)
+                    break
+
+            wall_latency_s = time.perf_counter() - t0
+            latency_s = turn_latency_s if turn_latency_s > 0 else wall_latency_s
 
             profile_after = (await client.get("/api/profile", headers=headers)).json()
             cart_data = (await client.get("/api/cart", headers=headers)).json()
             orders_resp = (await client.get("/api/orders", headers=headers)).json()
             orders_list = orders_resp.get("orders") or []
 
+            eval_chat_payload = dict(chat_data)
+            eval_chat_payload["tool_calls"] = accumulated_tool_calls
+
             if api_error is not None:
                 checks = {"api_ok": False}
                 violations = [api_error]
+                eta_report = None
             else:
-                checks, violations = _evaluate_intent_checks(
+                checks, violations, eta_report = _evaluate_intent_checks(
                     intent,
                     baseline_address=baseline_address,
                     profile_after=profile_after,
-                    chat_response=chat_data,
+                    chat_response=eval_chat_payload,
                     cart=cart_data,
                     orders=orders_list,
+                    turns=turns,
                 )
+
             intent_passed = all(checks.values()) and len(violations) == 0
             if intent_passed:
                 passed_count += 1
 
-            usage = chat_data.get("usage") or {}
-            p_tok = int(usage.get("prompt_tokens", 0))
-            c_tok = int(usage.get("completion_tokens", 0))
-            tool_calls = chat_data.get("tool_calls") or []
-            latency_s = float(usage.get("latency_ms", round(wall_latency_s * 1000))) / 1000.0
-
-            total_prompt_tokens += p_tok
-            total_completion_tokens += c_tok
-            total_tool_calls += len(tool_calls)
+            total_prompt_tokens += turn_prompt_tokens
+            total_completion_tokens += turn_completion_tokens
+            total_tool_calls += len(accumulated_tool_calls)
             total_latency_s += latency_s
             total_violations += len(violations)
 
+            display_text = " -> ".join(turns) if len(turns) > 1 else turns[0]
             status_label = "PASS" if intent_passed else "FAIL"
-            print(f"[{status_label}] Intent #{intent_id:02d} ({latency_s:.2f}s, {len(tool_calls)} tools): {intent['text'][:60]}")
+            print(f"[{status_label}] Intent #{intent_id} ({latency_s:.2f}s, {len(accumulated_tool_calls)} tools): {display_text[:68]}")
             if violations:
                 print(f"       Violations: {violations}")
 
             results.append(
                 {
                     "id": intent_id,
-                    "text": intent["text"],
+                    "text": display_text,
+                    "turns": turns,
                     "profile": intent["profile"],
                     "expect": intent["expect"],
                     "passed": intent_passed,
                     "checks": checks,
                     "violations": violations,
+                    "eta": eta_report,
                     "reply": chat_data.get("reply", ""),
-                    "tool_call_count": len(tool_calls),
-                    "tool_calls": [tc.get("name") for tc in tool_calls],
+                    "tool_call_count": len(accumulated_tool_calls),
+                    "tool_calls": [tc.get("name") for tc in accumulated_tool_calls],
                     "cart_total": cart_data.get("total_amount", 0),
+                    "cart_eta_minutes": cart_data.get("eta_minutes", 0),
                     "cart_item_count": len(cart_data.get("items") or []),
                     "order_count": len(orders_list),
                     "latency_s": round(latency_s, 3),
-                    "usage": usage,
+                    "usage": {
+                        "prompt_tokens": turn_prompt_tokens,
+                        "completion_tokens": turn_completion_tokens,
+                        "latency_ms": round(latency_s * 1000),
+                    },
                 }
             )
             output_path.write_text(json.dumps({"results": results}, indent=2), encoding="utf-8")
@@ -284,6 +481,7 @@ async def run_evals(args: argparse.Namespace) -> int:
         (total_prompt_tokens / 1_000_000.0) * args.cost_per_1m_input
         + (total_completion_tokens / 1_000_000.0) * args.cost_per_1m_output
     )
+    eta_compliance = compute_eta_compliance_summary(results)
 
     summary = {
         "total_intents": n,
@@ -296,10 +494,9 @@ async def run_evals(args: argparse.Namespace) -> int:
         "total_prompt_tokens": total_prompt_tokens,
         "total_completion_tokens": total_completion_tokens,
         "est_cost_usd": round(est_cost, 6),
+        "eta_constraint_compliance": eta_compliance,
     }
 
-    output_path = Path(args.output)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         json.dumps({"summary": summary, "results": results}, indent=2),
         encoding="utf-8",
@@ -309,9 +506,17 @@ async def run_evals(args: argparse.Namespace) -> int:
     print("| --- | ---: |")
     print(f"| Task Success % | {task_success_pct:.1f}% ({passed_count}/{n}) |")
     print(f"| Constraint Violations | {total_violations} |")
+    print(
+        f"| ETA Constraint Compliance | {eta_compliance['eta_compliance_pct']:.1f}% "
+        f"({eta_compliance['passed_eta_cases']}/{eta_compliance['total_eta_cases']}) |"
+    )
     print(f"| Avg Tool Calls | {avg_tools:.2f} |")
     print(f"| Avg Latency (s) | {avg_latency_s:.2f} |")
     print(f"| Est. Cost ($) | ${est_cost:.5f} |")
+    if eta_compliance["failed_eta_details"]:
+        print("\nFailed ETA scenarios:")
+        for d in eta_compliance["failed_eta_details"]:
+            print(f"- {d['id']}: max_eta={d['max_eta']} cart_eta={d['cart_eta_minutes']} reasons={d['reasons']}")
     print(f"\nSaved detailed results to {output_path}")
 
     return 0 if passed_count == n else 1
@@ -320,9 +525,12 @@ async def run_evals(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run DB-verified M6 evals against Twiggy Genie.")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000", help="Backend base URL")
-    parser.add_argument("--limit", type=int, default=40, help="Maximum number of intents to run")
-    parser.add_argument("--ids", default=None, help="Comma-separated intent IDs (e.g., 1,2,3)")
+    parser.add_argument("--limit", type=int, default=45, help="Maximum number of intents to run")
+    parser.add_argument("--ids", default=None, help="Comma-separated intent IDs (e.g., 1,2,ETA-A)")
     parser.add_argument("--intents-path", default=str(DEFAULT_INTENTS_PATH), help="Path to intents.json")
+    parser.add_argument("--eta-scenarios-path", default=str(DEFAULT_ETA_SCENARIOS_PATH), help="Path to eta_scenarios.json")
+    parser.add_argument("--eta-scenarios", action="store_true", help="Run only the ETA compliance scenarios (A-E)")
+    parser.add_argument("--include-eta", action="store_true", help="Append ETA scenarios (A-E) to intents.json")
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT_PATH), help="Path to write results.json")
     parser.add_argument("--cost-per-1m-input", type=float, default=0.15, help="Input token price per 1M USD")
     parser.add_argument("--cost-per-1m-output", type=float, default=0.60, help="Output token price per 1M USD")

@@ -191,10 +191,12 @@ async def search_restaurants(
     query: str | None = None,
     min_rating: float | None = None,
     max_eta: int | None = None,
+    veg_only: bool = False,
+    max_price: int | None = None,
     only_open: bool = True,
     limit: int = 10,
 ) -> SearchRestaurantsOutput:
-    """Search restaurants matching city, cuisine, dish/name query, rating, and ETA filters."""
+    """Search restaurants matching city, cuisine, query, rating, ETA, veg_only (actual dish diet + profile), and max_price (dish-level affordability) filters."""
     async with db_module.AsyncSessionLocal() as db:
         try:
             user = await _load_current_user(db)
@@ -206,6 +208,8 @@ async def search_restaurants(
                 query=query,
                 min_rating=min_rating,
                 max_eta=max_eta,
+                veg_only=veg_only,
+                max_price=max_price,
                 only_open=only_open,
                 limit=limit,
             )

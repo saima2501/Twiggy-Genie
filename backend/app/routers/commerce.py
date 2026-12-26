@@ -38,6 +38,8 @@ async def search_restaurants(
     query: str | None = Query(default=None),
     min_rating: float | None = Query(default=None, ge=0.0, le=5.0),
     max_eta: int | None = Query(default=None, gt=0),
+    veg_only: bool = Query(default=False),
+    max_price: int | None = Query(default=None, gt=0),
     only_open: bool = Query(default=True),
     limit: int = Query(default=10, ge=1, le=50),
     current_user: User = Depends(get_current_user),
@@ -51,6 +53,8 @@ async def search_restaurants(
         query=query,
         min_rating=min_rating,
         max_eta=max_eta,
+        veg_only=veg_only,
+        max_price=max_price,
         only_open=only_open,
         limit=limit,
     )

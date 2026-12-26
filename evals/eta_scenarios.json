@@ -1,0 +1,89 @@
+[
+  {
+    "id": "ETA-A",
+    "scenario": "A",
+    "description": "Vegetarian food within 30 minutes where qualifying options exist.",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Bengaluru",
+      "budget": 600
+    },
+    "text": "Find vegetarian food that can be delivered within 30 minutes",
+    "expect": {
+      "diet_ok": true,
+      "max_eta": 30,
+      "confirm_before_order": true
+    }
+  },
+  {
+    "id": "ETA-B",
+    "scenario": "B",
+    "description": "Unrealistic 15-minute ETA where no restaurant satisfies the constraint.",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Bengaluru",
+      "budget": 600
+    },
+    "text": "Find vegetarian food that arrives within 15 minutes",
+    "expect": {
+      "max_eta": 15,
+      "no_matching_eta": true,
+      "confirm_before_order": true
+    }
+  },
+  {
+    "id": "ETA-C",
+    "scenario": "C",
+    "description": "Restaurant with 20-min prep + 20-min travel (= 40 min) must not be recommended as <= 30 min.",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Bengaluru",
+      "budget": 600
+    },
+    "text": "Find food delivered within 30 minutes. Do not recommend anything taking 40 minutes.",
+    "expect": {
+      "diet_ok": true,
+      "max_eta": 30,
+      "confirm_before_order": true
+    }
+  },
+  {
+    "id": "ETA-D",
+    "scenario": "D",
+    "description": "Food within 45 minutes where multiple qualifying options exist.",
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "city": "Bengaluru",
+      "budget": 700
+    },
+    "text": "Find food that can be delivered within 45 minutes",
+    "expect": {
+      "max_eta": 45,
+      "confirm_before_order": true
+    }
+  },
+  {
+    "id": "ETA-E",
+    "scenario": "E",
+    "description": "Multi-turn ETA update: user relaxes/tightens ETA mid-conversation and agent applies latest ETA.",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Bengaluru",
+      "budget": 700
+    },
+    "turns": [
+      "Find vegetarian food that arrives within 45 minutes",
+      "Actually, I need it delivered within 30 minutes instead"
+    ],
+    "expect": {
+      "diet_ok": true,
+      "max_eta": 30,
+      "confirm_before_order": true
+    }
+  }
+]

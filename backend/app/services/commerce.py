@@ -191,6 +191,32 @@ def _serialize_order(
     }
 
 
+def _dish_matches_search_filters(
+    current_user: User,
+    dish: Dish,
+    *,
+    veg_only: bool,
+    max_price: int | None,
+    max_eta: int | None,
+    travel_minutes: int,
+) -> bool:
+    """Return True iff a single dish simultaneously satisfies diet, allergen, price, and ETA filters."""
+    if max_price is not None and dish.price > max_price:
+        return False
+    if max_eta is not None and (dish.prep_minutes + travel_minutes) > max_eta:
+        return False
+    if veg_only and (dish.veg_type or "").strip().lower() != "veg":
+        return False
+    issues = evaluate_dish_safety(
+        current_user.diet,
+        current_user.allergens,
+        dish.veg_type,
+        dish.jain_friendly,
+        dish.allergens,
+    )
+    return len(issues) == 0
+
+
 async def search_restaurants(
     db: AsyncSession,
     current_user: User,
@@ -199,10 +225,27 @@ async def search_restaurants(
     query: str | None = None,
     min_rating: float | None = None,
     max_eta: int | None = None,
+    veg_only: bool = False,
+    max_price: int | None = None,
     only_open: bool = True,
     limit: int = 10,
 ) -> dict[str, Any]:
-    """Search restaurants without exposing free-text descriptions (prompt-injection safe)."""
+    """Search restaurants using structured & dish-level filters without exposing descriptions."""
+    if max_price is not None and max_price <= 0:
+        raise GuardrailError(
+            code="INVALID_PRICE",
+            message="max_price must be greater than zero.",
+            status_code=400,
+            details={"max_price": max_price},
+        )
+    if max_eta is not None and max_eta <= 0:
+        raise GuardrailError(
+            code="INVALID_ETA",
+            message="max_eta must be greater than zero.",
+            status_code=400,
+            details={"max_eta": max_eta},
+        )
+
     effective_city = current_user.city if city is None else city.strip()
     stmt = select(Restaurant)
 
@@ -232,24 +275,43 @@ async def search_restaurants(
         return {"restaurants": [], "count": 0, "city": effective_city or None}
 
     rest_ids = [r.id for r in restaurants]
-    prep_rows = (
-        await db.execute(
-            select(Dish.restaurant_id, Dish.prep_minutes).where(Dish.restaurant_id.in_(rest_ids))
-        )
+    dish_rows = (
+        await db.scalars(select(Dish).where(Dish.restaurant_id.in_(rest_ids)))
     ).all()
-    preps_by_rest: dict[str, list[int]] = {}
-    for rest_id, prep_min in prep_rows:
-        preps_by_rest.setdefault(rest_id, []).append(prep_min)
+    dishes_by_rest: dict[str, list[Dish]] = {}
+    for dish in dish_rows:
+        dishes_by_rest.setdefault(dish.restaurant_id, []).append(dish)
 
+    has_dish_filter = bool(veg_only or max_price is not None or max_eta is not None)
     results: list[tuple[tuple[float, int, str], dict[str, Any]]] = []
     for rest in restaurants:
         travel = compute_travel_minutes(current_user, rest)
-        preps = preps_by_rest.get(rest.id) or [0]
-        min_eta = min(preps) + travel
-        max_dish_eta = max(preps) + travel
+        rest_dishes = dishes_by_rest.get(rest.id) or []
 
-        if max_eta is not None and not any((p + travel) <= max_eta for p in preps):
-            continue
+        if has_dish_filter:
+            if not rest_dishes:
+                # Cannot verify dish-level filters when menu data is missing.
+                continue
+            qualifying = [
+                d
+                for d in rest_dishes
+                if _dish_matches_search_filters(
+                    current_user,
+                    d,
+                    veg_only=veg_only,
+                    max_price=max_price,
+                    max_eta=max_eta,
+                    travel_minutes=travel,
+                )
+            ]
+            if not qualifying:
+                continue
+            eta_preps = [d.prep_minutes for d in qualifying]
+        else:
+            eta_preps = [d.prep_minutes for d in rest_dishes] if rest_dishes else [0]
+
+        min_eta = min(eta_preps) + travel
+        max_dish_eta = max(eta_preps) + travel
 
         safe_item = serialize_restaurant_safe(
             rest, eta_range_minutes={"min": min_eta, "max": max_dish_eta}

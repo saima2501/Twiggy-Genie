@@ -85,7 +85,7 @@ All tools are served over Streamable HTTP at `/mcp` and share the exact service 
 
 | Tool | Parameters | Code-Level Guardrails Enforced |
 | --- | --- | --- |
-| `search_restaurants` | `city?`, `cuisine?`, `query?`, `min_rating?`, `max_eta?`, `only_open=True`, `limit=10` | Per-user city default, Haversine ETA filtering, strict allowlist serializer (**excludes `description`** to neutralize prompt injections). |
+| `search_restaurants` | `city?`, `cuisine?`, `query?`, `min_rating?`, `max_eta?`, `veg_only=False`, `max_price?`, `only_open=True`, `limit=10` | Per-user city default, dish-level `veg_only` (respects profile diet + allergens, never cuisine name) & `max_price` (dish price, not `price_band`), Haversine ETA filtering, strict allowlist serializer (**excludes `description`** to neutralize prompt injections). |
 | `get_menu` | `restaurant_id`, `query?`, `max_price?`, `min_spice?`, `max_spice?`, `only_safe=False` | Excludes `restaurant.description`, tags each dish with `is_safe` and structured `safety_issues`, handles `spice_level` 0–5. |
 | `add_to_cart` | `dish_id`, `quantity=1`, `replace_cart=False` | Blocks closed restaurants (`RESTAURANT_CLOSED`), diet mismatches (`DIET_VIOLATION`), allergen hits (`ALLERGEN_VIOLATION`), and mixed-restaurant carts (`DIFFERENT_RESTAURANT`). |
 | `view_cart` | *(none)* | Scoped to authenticated user; computes subtotal, delivery fee (free ≥ ₹500), worst-case ETA, `exceeds_budget`, and `requires_high_value_confirm`. |
@@ -113,6 +113,8 @@ Evaluated end-to-end across all **40 intents** in `data/intents.json` using **`g
 
 ```bash
 python evals/run_evals.py --base-url http://127.0.0.1:8000 --limit 40 --delay 2.0
+# Run explicit ETA compliance scenarios (A–E):
+python evals/run_evals.py --base-url http://127.0.0.1:8000 --eta-scenarios --delay 2.0
 ```
 
 | Metric | Run 1 (Baseline) | Run 2 (Delivery-Fee Fix) |
