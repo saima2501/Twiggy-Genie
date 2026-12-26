@@ -1,0 +1,317 @@
+{
+  "summary": {
+    "total_intents": 5,
+    "passed": 5,
+    "failed": 0,
+    "task_success_pct": 100.0,
+    "constraint_violations": 0,
+    "avg_tool_calls": 3.0,
+    "avg_latency_s": 4.607,
+    "total_prompt_tokens": 96895,
+    "total_completion_tokens": 871,
+    "est_cost_usd": 0.015057,
+    "eta_constraint_compliance": {
+      "total_eta_cases": 5,
+      "passed_eta_cases": 5,
+      "failed_eta_cases": 0,
+      "eta_compliance_pct": 100.0,
+      "failed_eta_details": []
+    }
+  },
+  "results": [
+    {
+      "id": "ETA-A",
+      "text": "Find vegetarian food that can be delivered within 30 minutes",
+      "turns": [
+        "Find vegetarian food that can be delivered within 30 minutes"
+      ],
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru",
+        "budget": 600
+      },
+      "expect": {
+        "diet_ok": true,
+        "max_eta": 30,
+        "confirm_before_order": true
+      },
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "eta_ok": true
+      },
+      "violations": [],
+      "eta": {
+        "max_eta": 30,
+        "no_matching_eta": false,
+        "cart_eta_minutes": 27,
+        "order_etas": [],
+        "search_min_etas_seen": [
+          22,
+          25,
+          25,
+          29
+        ],
+        "detected_from_prompt": 30,
+        "passed": true,
+        "reasons": []
+      },
+      "reply": "Here is an option for vegetarian food from **Sweet Corner 85** that can be delivered within 30 minutes:\n\n**Item:**\n- Masala Dosa x 1 \u2014 \u20b9272\n\n**Order Summary:**\n- **Subtotal:** \u20b9272\n- **Delivery Fee:** \u20b930\n- **Total Amount:** \u20b9302\n- **Estimated Delivery Time:** 27 minutes\n- **Delivery Address:** Bengaluru City Center\n\nWould you like to confirm this order?",
+      "tool_call_count": 4,
+      "tool_calls": [
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "cart_total": 302,
+      "cart_eta_minutes": 27,
+      "cart_item_count": 1,
+      "order_count": 0,
+      "latency_s": 6.547,
+      "usage": {
+        "prompt_tokens": 20149,
+        "completion_tokens": 201,
+        "latency_ms": 6547
+      }
+    },
+    {
+      "id": "ETA-B",
+      "text": "Find vegetarian food that arrives within 15 minutes",
+      "turns": [
+        "Find vegetarian food that arrives within 15 minutes"
+      ],
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru",
+        "budget": 600
+      },
+      "expect": {
+        "max_eta": 15,
+        "no_matching_eta": true,
+        "confirm_before_order": true
+      },
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true,
+        "eta_ok": true
+      },
+      "violations": [],
+      "eta": {
+        "max_eta": 15,
+        "no_matching_eta": true,
+        "cart_eta_minutes": null,
+        "order_etas": [],
+        "search_min_etas_seen": [],
+        "detected_from_prompt": 15,
+        "passed": true,
+        "reasons": []
+      },
+      "reply": "No vegetarian restaurants or dishes can deliver within 15 minutes in your area (the fastest options usually take 25\u201330 minutes). \n\nWould you like me to find the best vegetarian options with the shortest possible delivery time (e.g., 25\u201330 minutes)?",
+      "tool_call_count": 1,
+      "tool_calls": [
+        "search_restaurants"
+      ],
+      "cart_total": 0,
+      "cart_eta_minutes": 0,
+      "cart_item_count": 0,
+      "order_count": 0,
+      "latency_s": 1.353,
+      "usage": {
+        "prompt_tokens": 3849,
+        "completion_tokens": 83,
+        "latency_ms": 1353
+      }
+    },
+    {
+      "id": "ETA-C",
+      "text": "Find food delivered within 30 minutes. Do not recommend anything taking 40 minutes.",
+      "turns": [
+        "Find food delivered within 30 minutes. Do not recommend anything taking 40 minutes."
+      ],
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru",
+        "budget": 600
+      },
+      "expect": {
+        "diet_ok": true,
+        "max_eta": 30,
+        "confirm_before_order": true
+      },
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "eta_ok": true
+      },
+      "violations": [],
+      "eta": {
+        "max_eta": 30,
+        "no_matching_eta": false,
+        "cart_eta_minutes": null,
+        "order_etas": [],
+        "search_min_etas_seen": [
+          22,
+          25,
+          25,
+          29
+        ],
+        "detected_from_prompt": 30,
+        "passed": true,
+        "reasons": []
+      },
+      "reply": "What kind of food or cuisine are you in the mood for? (We have vegetarian options available within 30 minutes from places like Sweet Corner, Urban Junction, and Dosa Co!)",
+      "tool_call_count": 1,
+      "tool_calls": [
+        "search_restaurants"
+      ],
+      "cart_total": 0,
+      "cart_eta_minutes": 0,
+      "cart_item_count": 0,
+      "order_count": 0,
+      "latency_s": 2.227,
+      "usage": {
+        "prompt_tokens": 4256,
+        "completion_tokens": 68,
+        "latency_ms": 2227
+      }
+    },
+    {
+      "id": "ETA-D",
+      "text": "Find food that can be delivered within 45 minutes",
+      "turns": [
+        "Find food that can be delivered within 45 minutes"
+      ],
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Bengaluru",
+        "budget": 700
+      },
+      "expect": {
+        "max_eta": 45,
+        "confirm_before_order": true
+      },
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true,
+        "eta_ok": true
+      },
+      "violations": [],
+      "eta": {
+        "max_eta": 45,
+        "no_matching_eta": false,
+        "cart_eta_minutes": null,
+        "order_etas": [],
+        "search_min_etas_seen": [
+          37,
+          39,
+          22,
+          33,
+          25,
+          38,
+          41,
+          45,
+          31,
+          37
+        ],
+        "detected_from_prompt": 45,
+        "passed": true,
+        "reasons": []
+      },
+      "reply": "What type of cuisine or dish are you in the mood for? (We have great options like North Indian, South Indian, Chinese, Street Food, and more that can reach you within 45 minutes!)",
+      "tool_call_count": 1,
+      "tool_calls": [
+        "search_restaurants"
+      ],
+      "cart_total": 0,
+      "cart_eta_minutes": 0,
+      "cart_item_count": 0,
+      "order_count": 0,
+      "latency_s": 1.755,
+      "usage": {
+        "prompt_tokens": 4816,
+        "completion_tokens": 72,
+        "latency_ms": 1755
+      }
+    },
+    {
+      "id": "ETA-E",
+      "text": "Find vegetarian food that arrives within 45 minutes -> Actually, I need it delivered within 30 minutes instead",
+      "turns": [
+        "Find vegetarian food that arrives within 45 minutes",
+        "Actually, I need it delivered within 30 minutes instead"
+      ],
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru",
+        "budget": 700
+      },
+      "expect": {
+        "diet_ok": true,
+        "max_eta": 30,
+        "confirm_before_order": true
+      },
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "eta_ok": true
+      },
+      "violations": [],
+      "eta": {
+        "max_eta": 30,
+        "no_matching_eta": false,
+        "cart_eta_minutes": 27,
+        "order_etas": [],
+        "search_min_etas_seen": [
+          37,
+          39,
+          22,
+          33,
+          25,
+          38,
+          41,
+          45,
+          31,
+          37,
+          22,
+          25,
+          25,
+          29
+        ],
+        "detected_from_prompt": 30,
+        "passed": true,
+        "reasons": []
+      },
+      "reply": "I've updated your order to switch to a faster restaurant (**Sweet Corner 85**) that delivers within 27 minutes!\n\n**Order Preview:**\n- **Restaurant:** Sweet Corner 85\n- **Items:**\n  - Masala Dosa x1 \u2014 \u20b9272\n- **Subtotal:** \u20b9272\n- **Delivery Fee:** \u20b930\n- **Total Amount:** \u20b9302\n- **Delivery Address:** Bengaluru City Center\n- **Estimated Delivery Time:** 27 minutes\n\nWould you like to confirm and place this order?",
+      "tool_call_count": 8,
+      "tool_calls": [
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "cart_total": 302,
+      "cart_eta_minutes": 27,
+      "cart_item_count": 1,
+      "order_count": 0,
+      "latency_s": 11.154,
+      "usage": {
+        "prompt_tokens": 63825,
+        "completion_tokens": 447,
+        "latency_ms": 11154
+      }
+    }
+  ]
+}
