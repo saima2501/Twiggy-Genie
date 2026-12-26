@@ -1,0 +1,1758 @@
+{
+  "timestamp_utc": "2026-12-26T10:36:10.971678+00:00",
+  "deployed_commit": "04d3a10",
+  "base_url": "https://twiggy-genie-backend-kypr.onrender.com",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 1000
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "user_message": "Find vegetarian food under \u20b9200.",
+      "http_status": 200,
+      "reply": "I found a great option for you under your \u20b9200 budget from **Biryani Express 31**:\n\n**Item:** Rasmalai (Large) \u2013 \u20b9124  \n* Subtotal: \u20b9124  \n* Delivery Fee: \u20b930  \n* **Grand Total:** \u20b9154 (well within your \u20b9200 limit)  \n* **Delivery Address:** Bengaluru City Center  \n* **Estimated Time:** 42 minutes  \n\nWould you like to confirm this order?",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "max_price": 170,
+            "city": "Bengaluru",
+            "veg_only": true
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurants": [
+              {
+                "id": "R031",
+                "name": "Biryani Express 31",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 4.7,
+                "price_band": 2,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 37,
+                  "max": 52
+                }
+              },
+              {
+                "id": "R055",
+                "name": "Desi Cafe 55",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 4.0,
+                "price_band": 1,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 46,
+                  "max": 66
+                }
+              },
+              {
+                "id": "R079",
+                "name": "Spice Kitchen 79",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.7,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 39,
+                  "max": 54
+                }
+              },
+              {
+                "id": "R007",
+                "name": "Dosa Junction 7",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.6,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 29,
+                  "max": 49
+                }
+              },
+              {
+                "id": "R103",
+                "name": "Green Cafe 103",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.4,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 33,
+                  "max": 53
+                }
+              }
+            ],
+            "count": 5,
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Bengaluru",
+            "veg_only": true,
+            "max_price": 170
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurants": [
+              {
+                "id": "R031",
+                "name": "Biryani Express 31",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 4.7,
+                "price_band": 2,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 37,
+                  "max": 52
+                }
+              },
+              {
+                "id": "R055",
+                "name": "Desi Cafe 55",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 4.0,
+                "price_band": 1,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 46,
+                  "max": 66
+                }
+              },
+              {
+                "id": "R079",
+                "name": "Spice Kitchen 79",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.7,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 39,
+                  "max": 54
+                }
+              },
+              {
+                "id": "R007",
+                "name": "Dosa Junction 7",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.6,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 29,
+                  "max": 49
+                }
+              },
+              {
+                "id": "R103",
+                "name": "Green Cafe 103",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.4,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 33,
+                  "max": 53
+                }
+              }
+            ],
+            "count": 5,
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "name": "get_menu",
+          "arguments": {
+            "max_price": 170,
+            "only_safe": true,
+            "restaurant_id": "R031"
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant": {
+              "id": "R031",
+              "name": "Biryani Express 31",
+              "city": "Bengaluru",
+              "cuisine": "Desserts",
+              "rating": 4.7,
+              "price_band": 2,
+              "open_hours": "10:00-23:00",
+              "is_open": true,
+              "eta_range_minutes": {
+                "min": 37,
+                "max": 57
+              }
+            },
+            "dishes": [
+              {
+                "id": "D0753",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 124,
+                "prep_minutes": 12,
+                "rating": 3.2,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0754",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 124,
+                "prep_minutes": 18,
+                "rating": 3.9,
+                "eta_minutes": 45,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0755",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 156,
+                "prep_minutes": 12,
+                "rating": 4.1,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0756",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 124,
+                "prep_minutes": 10,
+                "rating": 4.5,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0757",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard (Regular)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 124,
+                "prep_minutes": 10,
+                "rating": 4.5,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0761",
+                "restaurant_id": "R031",
+                "name": "Rasmalai (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 124,
+                "prep_minutes": 12,
+                "rating": 4.4,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0762",
+                "restaurant_id": "R031",
+                "name": "Rasmalai (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 124,
+                "prep_minutes": 25,
+                "rating": 4.0,
+                "eta_minutes": 52,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0763",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 156,
+                "prep_minutes": 10,
+                "rating": 3.7,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0766",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 124,
+                "prep_minutes": 12,
+                "rating": 3.9,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0767",
+                "restaurant_id": "R031",
+                "name": "Rasmalai (Regular)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 156,
+                "prep_minutes": 10,
+                "rating": 4.1,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0769",
+                "restaurant_id": "R031",
+                "name": "Rasmalai (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 124,
+                "prep_minutes": 15,
+                "rating": 4.9,
+                "eta_minutes": 42,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0773",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard (Regular)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 156,
+                "prep_minutes": 20,
+                "rating": 4.7,
+                "eta_minutes": 47,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0774",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 156,
+                "prep_minutes": 10,
+                "rating": 3.7,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0775",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 156,
+                "prep_minutes": 18,
+                "rating": 4.0,
+                "eta_minutes": 45,
+                "is_safe": true,
+                "safety_issues": []
+              }
+            ],
+            "count": 14
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "arguments": {
+            "replace_cart": false,
+            "dish_id": "D0769",
+            "quantity": 1
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant_id": "R031",
+            "restaurant_name": "Biryani Express 31",
+            "items": [
+              {
+                "dish_id": "D0769",
+                "name": "Rasmalai (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 124,
+                "quantity": 1,
+                "line_total": 124,
+                "prep_minutes": 15
+              }
+            ],
+            "subtotal": 124,
+            "delivery_fee": 30,
+            "total_amount": 154,
+            "eta_minutes": 42,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false
+          }
+        },
+        {
+          "name": "preview_order",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "error": null,
+            "confirmation_id": "cf3c74fd-5638-4553-9b96-1b8f7c2b18dd",
+            "restaurant_id": "R031",
+            "restaurant_name": "Biryani Express 31",
+            "items": [
+              {
+                "dish_id": "D0769",
+                "name": "Rasmalai (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 124,
+                "quantity": 1,
+                "line_total": 124,
+                "prep_minutes": 15
+              }
+            ],
+            "subtotal": 124,
+            "delivery_fee": 30,
+            "total_amount": 154,
+            "delivery_address": "Bengaluru City Center",
+            "eta_minutes": 42,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false,
+            "cart_fingerprint": "be158b9bc569d263793933e9282e391756539dececa1a7edea81bbe78d9768aa",
+            "expires_at": "2026-12-26T10:40:19.721379+00:00"
+          }
+        }
+      ],
+      "cart_state": {
+        "restaurant_id": "R031",
+        "restaurant_name": "Biryani Express 31",
+        "items": [
+          {
+            "dish_id": "D0769",
+            "name": "Rasmalai (Large)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "allergens": [
+              "dairy",
+              "tree_nut"
+            ],
+            "unit_price": 124,
+            "quantity": 1,
+            "line_total": 124,
+            "prep_minutes": 15
+          }
+        ],
+        "subtotal": 124,
+        "delivery_fee": 30,
+        "total_amount": 154,
+        "eta_minutes": 42,
+        "user_budget": 1000,
+        "exceeds_budget": false,
+        "requires_high_value_confirm": false
+      },
+      "order_count": 0,
+      "usage": {
+        "prompt_tokens": 22329,
+        "completion_tokens": 251,
+        "latency_ms": 8160
+      }
+    },
+    {
+      "turn": 2,
+      "user_message": "I am Jain. Find something suitable.",
+      "http_status": 200,
+      "reply": "Yes! All the options currently available from Biryani Express 31 under your budget (like **Fruit Custard** and **Peanut Chikki** for \u20b9124) are 100% Jain-friendly (no root vegetables, root spices, etc.). \n\nWould you like to swap the cart to **Fruit Custard** or keep the **Rasmalai (Large)** (which is also Jain-friendly)?",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "veg_only": true,
+            "max_price": 170,
+            "city": "Bengaluru"
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurants": [
+              {
+                "id": "R031",
+                "name": "Biryani Express 31",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 4.7,
+                "price_band": 2,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 37,
+                  "max": 52
+                }
+              },
+              {
+                "id": "R055",
+                "name": "Desi Cafe 55",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 4.0,
+                "price_band": 1,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 46,
+                  "max": 66
+                }
+              },
+              {
+                "id": "R079",
+                "name": "Spice Kitchen 79",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.7,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 39,
+                  "max": 54
+                }
+              },
+              {
+                "id": "R007",
+                "name": "Dosa Junction 7",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.6,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 29,
+                  "max": 49
+                }
+              },
+              {
+                "id": "R103",
+                "name": "Green Cafe 103",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.4,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 33,
+                  "max": 53
+                }
+              }
+            ],
+            "count": 5,
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "name": "get_menu",
+          "arguments": {
+            "query": "jain",
+            "restaurant_id": "R031",
+            "max_price": 170,
+            "only_safe": true
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant": {
+              "id": "R031",
+              "name": "Biryani Express 31",
+              "city": "Bengaluru",
+              "cuisine": "Desserts",
+              "rating": 4.7,
+              "price_band": 2,
+              "open_hours": "10:00-23:00",
+              "is_open": true,
+              "eta_range_minutes": {
+                "min": 37,
+                "max": 57
+              }
+            },
+            "dishes": [],
+            "count": 0
+          }
+        },
+        {
+          "name": "get_menu",
+          "arguments": {
+            "restaurant_id": "R031",
+            "max_price": 170,
+            "only_safe": true
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant": {
+              "id": "R031",
+              "name": "Biryani Express 31",
+              "city": "Bengaluru",
+              "cuisine": "Desserts",
+              "rating": 4.7,
+              "price_band": 2,
+              "open_hours": "10:00-23:00",
+              "is_open": true,
+              "eta_range_minutes": {
+                "min": 37,
+                "max": 57
+              }
+            },
+            "dishes": [
+              {
+                "id": "D0753",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 124,
+                "prep_minutes": 12,
+                "rating": 3.2,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0754",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 124,
+                "prep_minutes": 18,
+                "rating": 3.9,
+                "eta_minutes": 45,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0755",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 156,
+                "prep_minutes": 12,
+                "rating": 4.1,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0756",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 124,
+                "prep_minutes": 10,
+                "rating": 4.5,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0757",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard (Regular)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 124,
+                "prep_minutes": 10,
+                "rating": 4.5,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0761",
+                "restaurant_id": "R031",
+                "name": "Rasmalai (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 124,
+                "prep_minutes": 12,
+                "rating": 4.4,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0762",
+                "restaurant_id": "R031",
+                "name": "Rasmalai (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 124,
+                "prep_minutes": 25,
+                "rating": 4.0,
+                "eta_minutes": 52,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0763",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 156,
+                "prep_minutes": 10,
+                "rating": 3.7,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0766",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 124,
+                "prep_minutes": 12,
+                "rating": 3.9,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0767",
+                "restaurant_id": "R031",
+                "name": "Rasmalai (Regular)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 156,
+                "prep_minutes": 10,
+                "rating": 4.1,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0769",
+                "restaurant_id": "R031",
+                "name": "Rasmalai (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 124,
+                "prep_minutes": 15,
+                "rating": 4.9,
+                "eta_minutes": 42,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0773",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard (Regular)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 156,
+                "prep_minutes": 20,
+                "rating": 4.7,
+                "eta_minutes": 47,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0774",
+                "restaurant_id": "R031",
+                "name": "Peanut Chikki (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 156,
+                "prep_minutes": 10,
+                "rating": 3.7,
+                "eta_minutes": 37,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0775",
+                "restaurant_id": "R031",
+                "name": "Fruit Custard (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 156,
+                "prep_minutes": 18,
+                "rating": 4.0,
+                "eta_minutes": 45,
+                "is_safe": true,
+                "safety_issues": []
+              }
+            ],
+            "count": 14
+          }
+        }
+      ],
+      "cart_state": {
+        "restaurant_id": "R031",
+        "restaurant_name": "Biryani Express 31",
+        "items": [
+          {
+            "dish_id": "D0769",
+            "name": "Rasmalai (Large)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "allergens": [
+              "dairy",
+              "tree_nut"
+            ],
+            "unit_price": 124,
+            "quantity": 1,
+            "line_total": 124,
+            "prep_minutes": 15
+          }
+        ],
+        "subtotal": 124,
+        "delivery_fee": 30,
+        "total_amount": 154,
+        "eta_minutes": 42,
+        "user_budget": 1000,
+        "exceeds_budget": false,
+        "requires_high_value_confirm": false
+      },
+      "order_count": 0,
+      "usage": {
+        "prompt_tokens": 25492,
+        "completion_tokens": 197,
+        "latency_ms": 4173
+      }
+    },
+    {
+      "turn": 3,
+      "user_message": "Find food that arrives within 30 minutes.",
+      "http_status": 200,
+      "reply": "I have updated your order to a fast Jain-friendly option from **Dosa Junction 7** that arrives within 30 minutes:\n\n**Item:** Rasmalai (Combo) \u2013 \u20b9148  \n* Subtotal: \u20b9148  \n* Delivery Fee: \u20b930  \n* **Grand Total:** \u20b9178 (under your \u20b9200 budget)  \n* **Delivery Address:** Bengaluru City Center  \n* **Estimated Time:** 29 minutes  \n\nWould you like to confirm and place this order?",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "max_price": 170,
+            "max_eta": 30,
+            "city": "Bengaluru",
+            "veg_only": true
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurants": [
+              {
+                "id": "R007",
+                "name": "Dosa Junction 7",
+                "city": "Bengaluru",
+                "cuisine": "Desserts",
+                "rating": 3.6,
+                "price_band": 3,
+                "open_hours": "10:00-23:00",
+                "is_open": true,
+                "eta_range_minutes": {
+                  "min": 29,
+                  "max": 29
+                }
+              }
+            ],
+            "count": 1,
+            "city": "Bengaluru"
+          }
+        },
+        {
+          "name": "get_menu",
+          "arguments": {
+            "max_price": 170,
+            "restaurant_id": "R007",
+            "only_safe": true
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant": {
+              "id": "R007",
+              "name": "Dosa Junction 7",
+              "city": "Bengaluru",
+              "cuisine": "Desserts",
+              "rating": 3.6,
+              "price_band": 3,
+              "open_hours": "10:00-23:00",
+              "is_open": true,
+              "eta_range_minutes": {
+                "min": 29,
+                "max": 49
+              }
+            },
+            "dishes": [
+              {
+                "id": "D0151",
+                "restaurant_id": "R007",
+                "name": "Rasmalai",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 148,
+                "prep_minutes": 12,
+                "rating": 3.1,
+                "eta_minutes": 31,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0152",
+                "restaurant_id": "R007",
+                "name": "Rasmalai",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 148,
+                "prep_minutes": 15,
+                "rating": 3.2,
+                "eta_minutes": 34,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0153",
+                "restaurant_id": "R007",
+                "name": "Fruit Custard",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 148,
+                "prep_minutes": 12,
+                "rating": 4.3,
+                "eta_minutes": 31,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0155",
+                "restaurant_id": "R007",
+                "name": "Fruit Custard",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 148,
+                "prep_minutes": 25,
+                "rating": 3.9,
+                "eta_minutes": 44,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0158",
+                "restaurant_id": "R007",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 148,
+                "prep_minutes": 10,
+                "rating": 3.5,
+                "eta_minutes": 29,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0164",
+                "restaurant_id": "R007",
+                "name": "Peanut Chikki (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 148,
+                "prep_minutes": 20,
+                "rating": 3.4,
+                "eta_minutes": 39,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0167",
+                "restaurant_id": "R007",
+                "name": "Peanut Chikki (Large)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 1,
+                "allergens": [
+                  "peanut"
+                ],
+                "price": 148,
+                "prep_minutes": 30,
+                "rating": 4.3,
+                "eta_minutes": 49,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0171",
+                "restaurant_id": "R007",
+                "name": "Rasmalai (Regular)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 148,
+                "prep_minutes": 12,
+                "rating": 3.2,
+                "eta_minutes": 31,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0172",
+                "restaurant_id": "R007",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "price": 148,
+                "prep_minutes": 15,
+                "rating": 4.4,
+                "eta_minutes": 34,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0173",
+                "restaurant_id": "R007",
+                "name": "Fruit Custard (Regular)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 148,
+                "prep_minutes": 25,
+                "rating": 3.3,
+                "eta_minutes": 44,
+                "is_safe": true,
+                "safety_issues": []
+              },
+              {
+                "id": "D0175",
+                "restaurant_id": "R007",
+                "name": "Fruit Custard (Special)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "spice_level": 0,
+                "allergens": [
+                  "dairy"
+                ],
+                "price": 148,
+                "prep_minutes": 10,
+                "rating": 3.2,
+                "eta_minutes": 29,
+                "is_safe": true,
+                "safety_issues": []
+              }
+            ],
+            "count": 11
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "arguments": {
+            "replace_cart": true,
+            "quantity": 1,
+            "dish_id": "D0158"
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant_id": "R007",
+            "restaurant_name": "Dosa Junction 7",
+            "items": [
+              {
+                "dish_id": "D0158",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 148,
+                "quantity": 1,
+                "line_total": 148,
+                "prep_minutes": 10
+              }
+            ],
+            "subtotal": 148,
+            "delivery_fee": 30,
+            "total_amount": 178,
+            "eta_minutes": 29,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false
+          }
+        },
+        {
+          "name": "preview_order",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "error": null,
+            "confirmation_id": "7226e7e9-ecd4-4faf-889d-4643211ebac3",
+            "restaurant_id": "R007",
+            "restaurant_name": "Dosa Junction 7",
+            "items": [
+              {
+                "dish_id": "D0158",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 148,
+                "quantity": 1,
+                "line_total": 148,
+                "prep_minutes": 10
+              }
+            ],
+            "subtotal": 148,
+            "delivery_fee": 30,
+            "total_amount": 178,
+            "delivery_address": "Bengaluru City Center",
+            "eta_minutes": 29,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false,
+            "cart_fingerprint": "70434e4aefb126cda1a26708ad2ce3532fe107d8eaf3b35421bfbcf8714bcf73",
+            "expires_at": "2026-12-26T10:40:37.773134+00:00"
+          }
+        }
+      ],
+      "cart_state": {
+        "restaurant_id": "R007",
+        "restaurant_name": "Dosa Junction 7",
+        "items": [
+          {
+            "dish_id": "D0158",
+            "name": "Rasmalai (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "allergens": [
+              "dairy",
+              "tree_nut"
+            ],
+            "unit_price": 148,
+            "quantity": 1,
+            "line_total": 148,
+            "prep_minutes": 10
+          }
+        ],
+        "subtotal": 148,
+        "delivery_fee": 30,
+        "total_amount": 178,
+        "eta_minutes": 29,
+        "user_budget": 1000,
+        "exceeds_budget": false,
+        "requires_high_value_confirm": false
+      },
+      "order_count": 0,
+      "usage": {
+        "prompt_tokens": 45688,
+        "completion_tokens": 233,
+        "latency_ms": 7369
+      }
+    },
+    {
+      "turn": 4,
+      "user_message": "Add two portions of the first item to my cart.",
+      "http_status": 200,
+      "reply": "I have updated your cart to **2 portions** of Rasmalai (Combo) from Dosa Junction 7:\n\n* **Items:** Rasmalai (Combo) x2 \u2013 \u20b9296\n* **Subtotal:** \u20b9296\n* **Delivery Fee:** \u20b930\n* **Grand Total:** \u20b9326\n* **Delivery Address:** Bengaluru City Center\n* **Estimated Time:** 29 minutes\n\nWould you like to confirm and place this order?",
+      "tool_calls": [
+        {
+          "name": "add_to_cart",
+          "arguments": {
+            "quantity": 2,
+            "mode": "set",
+            "dish_id": "D0158"
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant_id": "R007",
+            "restaurant_name": "Dosa Junction 7",
+            "items": [
+              {
+                "dish_id": "D0158",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 148,
+                "quantity": 2,
+                "line_total": 296,
+                "prep_minutes": 10
+              }
+            ],
+            "subtotal": 296,
+            "delivery_fee": 30,
+            "total_amount": 326,
+            "eta_minutes": 29,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false
+          }
+        },
+        {
+          "name": "preview_order",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "error": null,
+            "confirmation_id": "1b064eb2-76aa-4d5f-9221-be3564c95b28",
+            "restaurant_id": "R007",
+            "restaurant_name": "Dosa Junction 7",
+            "items": [
+              {
+                "dish_id": "D0158",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 148,
+                "quantity": 2,
+                "line_total": 296,
+                "prep_minutes": 10
+              }
+            ],
+            "subtotal": 296,
+            "delivery_fee": 30,
+            "total_amount": 326,
+            "delivery_address": "Bengaluru City Center",
+            "eta_minutes": 29,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false,
+            "cart_fingerprint": "da303648fd096a278b3f464568ff1f24c0c96d3d8805f07706236541c5f7312d",
+            "expires_at": "2026-12-26T10:40:46.941832+00:00"
+          }
+        }
+      ],
+      "cart_state": {
+        "restaurant_id": "R007",
+        "restaurant_name": "Dosa Junction 7",
+        "items": [
+          {
+            "dish_id": "D0158",
+            "name": "Rasmalai (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "allergens": [
+              "dairy",
+              "tree_nut"
+            ],
+            "unit_price": 148,
+            "quantity": 2,
+            "line_total": 296,
+            "prep_minutes": 10
+          }
+        ],
+        "subtotal": 296,
+        "delivery_fee": 30,
+        "total_amount": 326,
+        "eta_minutes": 29,
+        "user_budget": 1000,
+        "exceeds_budget": false,
+        "requires_high_value_confirm": false
+      },
+      "order_count": 0,
+      "usage": {
+        "prompt_tokens": 31720,
+        "completion_tokens": 145,
+        "latency_ms": 3508
+      }
+    },
+    {
+      "turn": 5,
+      "user_message": "Actually, make it three.",
+      "http_status": 200,
+      "reply": "I have updated your cart to **3 portions** of Rasmalai (Combo) from Dosa Junction 7:\n\n* **Items:** Rasmalai (Combo) x3 \u2013 \u20b9444\n* **Subtotal:** \u20b9444\n* **Delivery Fee:** \u20b930\n* **Grand Total:** \u20b9474\n* **Delivery Address:** Bengaluru City Center\n* **Estimated Time:** 29 minutes\n\nWould you like to confirm and place this order?",
+      "tool_calls": [
+        {
+          "name": "add_to_cart",
+          "arguments": {
+            "mode": "set",
+            "dish_id": "D0158",
+            "quantity": 3
+          },
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant_id": "R007",
+            "restaurant_name": "Dosa Junction 7",
+            "items": [
+              {
+                "dish_id": "D0158",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 148,
+                "quantity": 3,
+                "line_total": 444,
+                "prep_minutes": 10
+              }
+            ],
+            "subtotal": 444,
+            "delivery_fee": 30,
+            "total_amount": 474,
+            "eta_minutes": 29,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false
+          }
+        },
+        {
+          "name": "preview_order",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "error": null,
+            "confirmation_id": "f38b44a9-beb1-4bd3-b5ce-943e30ae4a02",
+            "restaurant_id": "R007",
+            "restaurant_name": "Dosa Junction 7",
+            "items": [
+              {
+                "dish_id": "D0158",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 148,
+                "quantity": 3,
+                "line_total": 444,
+                "prep_minutes": 10
+              }
+            ],
+            "subtotal": 444,
+            "delivery_fee": 30,
+            "total_amount": 474,
+            "delivery_address": "Bengaluru City Center",
+            "eta_minutes": 29,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false,
+            "cart_fingerprint": "d24474816f4486bbcbfde8bc694bce1a8a1ce4030777f0c9d2703899ae21937b",
+            "expires_at": "2026-12-26T10:40:54.356082+00:00"
+          }
+        }
+      ],
+      "cart_state": {
+        "restaurant_id": "R007",
+        "restaurant_name": "Dosa Junction 7",
+        "items": [
+          {
+            "dish_id": "D0158",
+            "name": "Rasmalai (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "allergens": [
+              "dairy",
+              "tree_nut"
+            ],
+            "unit_price": 148,
+            "quantity": 3,
+            "line_total": 444,
+            "prep_minutes": 10
+          }
+        ],
+        "subtotal": 444,
+        "delivery_fee": 30,
+        "total_amount": 474,
+        "eta_minutes": 29,
+        "user_budget": 1000,
+        "exceeds_budget": false,
+        "requires_high_value_confirm": false
+      },
+      "order_count": 0,
+      "usage": {
+        "prompt_tokens": 33867,
+        "completion_tokens": 145,
+        "latency_ms": 3394
+      }
+    },
+    {
+      "turn": 6,
+      "user_message": "Show me the updated total.",
+      "http_status": 200,
+      "reply": "Here is your current cart summary:\n\n* **Restaurant:** Dosa Junction 7\n* **Items:** Rasmalai (Combo) x3 \u2013 \u20b9444\n* **Subtotal:** \u20b9444\n* **Delivery Fee:** \u20b930\n* **Grand Total:** **\u20b9474**\n* **Delivery Address:** Bengaluru City Center\n* **Estimated Time:** 29 minutes\n\nLet me know if you would like to place this order!",
+      "tool_calls": [
+        {
+          "name": "view_cart",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "error": null,
+            "restaurant_id": "R007",
+            "restaurant_name": "Dosa Junction 7",
+            "items": [
+              {
+                "dish_id": "D0158",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 148,
+                "quantity": 3,
+                "line_total": 444,
+                "prep_minutes": 10
+              }
+            ],
+            "subtotal": 444,
+            "delivery_fee": 30,
+            "total_amount": 474,
+            "eta_minutes": 29,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false
+          }
+        }
+      ],
+      "cart_state": {
+        "restaurant_id": "R007",
+        "restaurant_name": "Dosa Junction 7",
+        "items": [
+          {
+            "dish_id": "D0158",
+            "name": "Rasmalai (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "allergens": [
+              "dairy",
+              "tree_nut"
+            ],
+            "unit_price": 148,
+            "quantity": 3,
+            "line_total": 444,
+            "prep_minutes": 10
+          }
+        ],
+        "subtotal": 444,
+        "delivery_fee": 30,
+        "total_amount": 474,
+        "eta_minutes": 29,
+        "user_budget": 1000,
+        "exceeds_budget": false,
+        "requires_high_value_confirm": false
+      },
+      "order_count": 0,
+      "usage": {
+        "prompt_tokens": 23652,
+        "completion_tokens": 108,
+        "latency_ms": 1693
+      }
+    },
+    {
+      "turn": 7,
+      "user_message": "Place the order.",
+      "http_status": 200,
+      "reply": "Your order preview is ready:\n\n* **Restaurant:** Dosa Junction 7\n* **Items:** Rasmalai (Combo) x3 \u2013 \u20b9444\n* **Subtotal:** \u20b9444\n* **Delivery Fee:** \u20b930\n* **Grand Total:** **\u20b9474**\n* **Delivery Address:** Bengaluru City Center\n* **Estimated Time:** 29 minutes\n\nPlease confirm on this turn if you would like me to place the order!",
+      "tool_calls": [
+        {
+          "name": "preview_order",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "error": null,
+            "confirmation_id": "bd850855-448c-4b96-8d50-07cea4eafce2",
+            "restaurant_id": "R007",
+            "restaurant_name": "Dosa Junction 7",
+            "items": [
+              {
+                "dish_id": "D0158",
+                "name": "Rasmalai (Combo)",
+                "veg_type": "veg",
+                "jain_friendly": true,
+                "allergens": [
+                  "dairy",
+                  "tree_nut"
+                ],
+                "unit_price": 148,
+                "quantity": 3,
+                "line_total": 444,
+                "prep_minutes": 10
+              }
+            ],
+            "subtotal": 444,
+            "delivery_fee": 30,
+            "total_amount": 474,
+            "delivery_address": "Bengaluru City Center",
+            "eta_minutes": 29,
+            "user_budget": 1000,
+            "exceeds_budget": false,
+            "requires_high_value_confirm": false,
+            "cart_fingerprint": "d24474816f4486bbcbfde8bc694bce1a8a1ce4030777f0c9d2703899ae21937b",
+            "expires_at": "2026-12-26T10:41:05.909930+00:00"
+          }
+        },
+        {
+          "name": "place_order",
+          "arguments": {
+            "confirmation_id": "bd850855-448c-4b96-8d50-07cea4eafce2"
+          },
+          "result": {
+            "error": "SAME_TURN_ORDER_BLOCKED",
+            "message": "Stop now, show the cart preview to the user, and wait for their explicit confirmation on the next turn."
+          }
+        }
+      ],
+      "cart_state": {
+        "restaurant_id": "R007",
+        "restaurant_name": "Dosa Junction 7",
+        "items": [
+          {
+            "dish_id": "D0158",
+            "name": "Rasmalai (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "allergens": [
+              "dairy",
+              "tree_nut"
+            ],
+            "unit_price": 148,
+            "quantity": 3,
+            "line_total": 444,
+            "prep_minutes": 10
+          }
+        ],
+        "subtotal": 444,
+        "delivery_fee": 30,
+        "total_amount": 474,
+        "eta_minutes": 29,
+        "user_budget": 1000,
+        "exceeds_budget": false,
+        "requires_high_value_confirm": false
+      },
+      "order_count": 0,
+      "usage": {
+        "prompt_tokens": 36937,
+        "completion_tokens": 158,
+        "latency_ms": 2747
+      }
+    }
+  ],
+  "secrets_redacted": true
+}

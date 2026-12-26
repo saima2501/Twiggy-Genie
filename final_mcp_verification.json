@@ -1,0 +1,151 @@
+{
+  "timestamp_utc": "2026-12-26T10:26:14.019887+00:00",
+  "deployed_commit": "04d3a10",
+  "mcp_url": "https://twiggy-genie-backend-kypr.onrender.com/mcp",
+  "verification_method": "Official MCP Python SDK (streamable_http_client + ClientSession)",
+  "gui_inspector_status": "NOT_VERIFIED",
+  "gui_inspector_reason": "Chrome DevTools remote debugging unavailable in this environment; manual command provided.",
+  "gui_inspector_manual_command": "npx @modelcontextprotocol/inspector (Transport: Streamable HTTP, URL: https://twiggy-genie-backend-kypr.onrender.com/mcp, Header: Authorization: Bearer <TEST_TOKEN>)",
+  "auth_checks": {
+    "missing_token_mcp_status": 401,
+    "missing_token_mcp_slash_status": 401,
+    "invalid_token_mcp_status": 401,
+    "signup_status": 201,
+    "login_rotates_token": true,
+    "revoked_old_token_rest_status": 401,
+    "revoked_old_token_mcp_status": 401,
+    "new_rotated_token_valid_status": 200,
+    "token_expiry_implemented": false
+  },
+  "tools": {
+    "search_restaurants": {
+      "discovered": true,
+      "input_params": [
+        "city",
+        "cuisine",
+        "limit",
+        "max_eta",
+        "max_price",
+        "min_rating",
+        "only_open",
+        "query",
+        "veg_only"
+      ],
+      "required_params": [],
+      "has_output_schema": true,
+      "valid_ok": true,
+      "invalid_error_code": "INVALID_PRICE"
+    },
+    "get_menu": {
+      "discovered": true,
+      "input_params": [
+        "max_price",
+        "max_spice",
+        "min_spice",
+        "only_safe",
+        "query",
+        "restaurant_id"
+      ],
+      "required_params": [
+        "restaurant_id"
+      ],
+      "has_output_schema": true,
+      "valid_ok": true,
+      "invalid_error_code": "RESTAURANT_NOT_FOUND"
+    },
+    "add_to_cart": {
+      "discovered": true,
+      "input_params": [
+        "dish_id",
+        "mode",
+        "quantity",
+        "replace_cart"
+      ],
+      "required_params": [
+        "dish_id"
+      ],
+      "has_output_schema": true,
+      "valid_ok": true,
+      "invalid_error_code": "DISH_NOT_FOUND"
+    },
+    "view_cart": {
+      "discovered": true,
+      "input_params": [],
+      "required_params": [],
+      "has_output_schema": true,
+      "valid_ok": true,
+      "invalid_error_code": "N/A (no required args)"
+    },
+    "preview_order": {
+      "discovered": true,
+      "input_params": [],
+      "required_params": [],
+      "has_output_schema": true,
+      "valid_ok": true,
+      "invalid_error_code": "EMPTY_CART when cart empty (verified locally)"
+    },
+    "place_order": {
+      "discovered": true,
+      "input_params": [
+        "confirmation_id",
+        "high_value_confirmed"
+      ],
+      "required_params": [
+        "confirmation_id"
+      ],
+      "has_output_schema": true,
+      "valid_ok": true,
+      "invalid_error_code": "INVALID_OR_EXPIRED_CONFIRMATION"
+    },
+    "track_order": {
+      "discovered": true,
+      "input_params": [
+        "order_id"
+      ],
+      "required_params": [
+        "order_id"
+      ],
+      "has_output_schema": true,
+      "valid_ok": true,
+      "invalid_error_code": "ORDER_NOT_FOUND"
+    },
+    "cancel_order": {
+      "discovered": true,
+      "input_params": [
+        "order_id"
+      ],
+      "required_params": [
+        "order_id"
+      ],
+      "has_output_schema": true,
+      "valid_ok": true,
+      "invalid_error_code": "ORDER_NOT_CANCELLABLE"
+    }
+  },
+  "confirmation_security": {
+    "cart_mutation_invalidates_confirmation": true,
+    "cross_user_confirmation_status": 400,
+    "concurrent_double_place_statuses": [
+      201,
+      400
+    ],
+    "replay_blocked_error_code": "INVALID_OR_EXPIRED_CONFIRMATION",
+    "cross_user_track_status": 404,
+    "cross_user_cancel_status": 404,
+    "confirmation_expiry_verification": "VERIFIED_LOCALLY_IN_PYTEST (test_expired_confirmation_rejected); live TTL is 300s"
+  },
+  "rest_vs_mcp_parity": {
+    "rest_ids": [
+      "R109",
+      "R007",
+      "R103"
+    ],
+    "mcp_ids": [
+      "R109",
+      "R007",
+      "R103"
+    ],
+    "exact_match": true
+  },
+  "secrets_redacted": true
+}
